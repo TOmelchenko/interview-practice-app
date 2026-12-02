@@ -1,0 +1,115 @@
+from types import SimpleNamespace
+
+import httpx2
+import openai
+import pytest
+
+from interview_app import config, llm_client
+from interview_app.llm_client import ChatSettings, LLMError, get_completion
+
+KEY = "sk-or-secret-test-key"
+REQUEST = httpx2.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+MESSAGES = [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}]
+
+
+def response(status):
+    return httpx2.Response(status, request=REQUEST)
+
+
+def fake_response(text="Hello", usage=True):
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=text))],
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15) if usage else None,
+    )
+
+
+class FakeOpenAI:
+    """Records the constructor and create() arguments; returns or raises what the test sets."""
+
+    last = None
+
+    def __init__(self, **kwargs):
+        self.init_kwargs = kwargs
+        self.create_kwargs = None
+        self.result = FakeOpenAI.next_result
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+        FakeOpenAI.last = self
+
+    def _create(self, **kwargs):
+        self.create_kwargs = kwargs
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", KEY)
+    monkeypatch.setattr(llm_client, "OpenAI", FakeOpenAI)
+    FakeOpenAI.next_result = fake_response()
+    return FakeOpenAI
+
+
+def test_request_uses_settings_and_openrouter(fake):
+    get_completion(MESSAGES, ChatSettings(model="anthropic/claude-haiku-5.5", temperature=0.2))
+    client = fake.last
+    assert client.init_kwargs["base_url"] == "https://openrouter.ai/api/v1"
+    assert client.init_kwargs["api_key"] == KEY
+    assert client.init_kwargs["timeout"] == config.TIMEOUT_SECONDS
+    assert client.init_kwargs["default_headers"]["X-Title"] == config.APP_NAME
+    assert "HTTP-Referer" in client.init_kwargs["default_headers"]
+    assert client.create_kwargs["model"] == "anthropic/claude-haiku-5.5"
+    assert client.create_kwargs["temperature"] == 0.2
+    assert client.create_kwargs["max_tokens"] == config.MAX_TOKENS
+    assert client.create_kwargs["messages"] == MESSAGES
+
+
+def test_custom_max_tokens(fake):
+    get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0, max_tokens=100))
+    assert fake.last.create_kwargs["max_tokens"] == 100
+
+
+def test_result_has_text_usage_and_time(fake):
+    result = get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
+    assert result.text == "Hello"
+    assert result.usage == {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+    assert result.seconds >= 0
+
+
+def test_missing_usage_gives_empty_dict(fake):
+    fake.next_result = fake_response(usage=False)
+    assert get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7)).usage == {}
+
+
+def test_missing_key_raises_without_request(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setattr(llm_client, "OpenAI", lambda **kw: pytest.fail("no client expected"))
+    with pytest.raises(LLMError, match="not set"):
+        get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
+
+
+@pytest.mark.parametrize(
+    "error, expected",
+    [
+        (openai.AuthenticationError("bad key " + KEY, response=response(401), body=None), "not valid"),
+        (openai.RateLimitError("slow down", response=response(429), body=None), "rate limit"),
+        (openai.APITimeoutError(request=REQUEST), "did not answer"),
+        (openai.APIConnectionError(request=REQUEST), "Cannot connect"),
+        (openai.NotFoundError("model x not found, key " + KEY, response=response(404), body=None), "HTTP 404"),
+        (openai.APIError("strange " + KEY, REQUEST, body=None), "request failed"),
+    ],
+)
+def test_errors_map_to_llm_error_without_key(fake, error, expected):
+    fake.next_result = error
+    with pytest.raises(LLMError) as info:
+        get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
+    assert expected in str(info.value)
+    assert KEY not in str(info.value)
+    assert info.value.__cause__ is None
+
+
+@pytest.mark.parametrize("text", [None, "", "   "])
+def test_empty_answer_raises(fake, text):
+    fake.next_result = fake_response(text=text)
+    with pytest.raises(LLMError, match="empty"):
+        get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))

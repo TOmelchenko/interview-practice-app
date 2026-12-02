@@ -37,9 +37,9 @@
 
 ## 6. OpenRouter client
 
-- [ ] 6.1 Implement `interview_app/llm_client.py`: `ChatSettings(model, temperature)`, `ChatResult(text, usage, seconds)`, `get_completion(messages, settings)` with the `openai` SDK, OpenRouter base URL, `HTTP-Referer` and `X-Title` headers, `max_tokens`, and `timeout`
-- [ ] 6.2 Map SDK errors (authentication, rate limit, timeout, connection, other API errors, empty answer) to `LLMError` with user-friendly messages that never contain the API key
-- [ ] 6.3 Write `tests/test_llm_client.py` with a mocked `OpenAI` client: model, temperature, and max_tokens in the call; usage and time in the result; each error maps to `LLMError`; the key is not in any error message. Verify `uv run pytest tests/test_llm_client.py` passes with no network and no key
+- [x] 6.1 Implement `interview_app/llm_client.py`: `ChatSettings(model, temperature)`, `ChatResult(text, usage, seconds)`, `get_completion(messages, settings)` with the `openai` SDK, OpenRouter base URL, `HTTP-Referer` and `X-Title` headers, `max_tokens`, and `timeout`
+- [x] 6.2 Map SDK errors (authentication, rate limit, timeout, connection, other API errors, empty answer) to `LLMError` with user-friendly messages that never contain the API key
+- [x] 6.3 Write `tests/test_llm_client.py` with a mocked `OpenAI` client: model, temperature, and max_tokens in the call; usage and time in the result; each error maps to `LLMError`; the key is not in any error message. Verify `uv run pytest tests/test_llm_client.py` passes with no network and no key
 
 ## 7. Output check (layer 3) and judges
 

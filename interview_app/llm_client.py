@@ -1,0 +1,92 @@
+"""OpenRouter chat-completion client (OpenAI-compatible API)."""
+
+import time
+from dataclasses import dataclass, field
+
+import openai
+from openai import OpenAI
+
+from interview_app import config
+
+MISSING_KEY_MESSAGE = (
+    "The OpenRouter API key is not set. Copy .env.example to .env, "
+    "put your key in OPENROUTER_API_KEY, and restart the app."
+)
+
+
+class LLMError(Exception):
+    """A user-friendly error. The message never contains the API key."""
+
+
+@dataclass(frozen=True)
+class ChatSettings:
+    model: str
+    temperature: float
+    max_tokens: int = config.MAX_TOKENS
+
+
+@dataclass(frozen=True)
+class ChatResult:
+    text: str
+    usage: dict = field(default_factory=dict)  # prompt_tokens, completion_tokens, total_tokens
+    seconds: float = 0.0
+
+
+def _make_client(api_key: str) -> OpenAI:
+    return OpenAI(
+        api_key=api_key,
+        base_url=config.OPENROUTER_BASE_URL,
+        timeout=config.TIMEOUT_SECONDS,
+        max_retries=1,
+        default_headers={"HTTP-Referer": config.APP_URL, "X-Title": config.APP_NAME},
+    )
+
+
+def _clean(message: str, api_key: str) -> str:
+    """Remove the key from a provider message and keep it short."""
+    return message.replace(api_key, "***")[:200]
+
+
+def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
+    """Send messages to OpenRouter and return the answer. Raise LLMError on any failure."""
+    api_key = config.get_api_key()
+    if not api_key:
+        raise LLMError(MISSING_KEY_MESSAGE)
+
+    client = _make_client(api_key)
+    start = time.perf_counter()
+    try:
+        response = client.chat.completions.create(
+            model=settings.model,
+            messages=messages,
+            temperature=settings.temperature,
+            max_tokens=settings.max_tokens,
+        )
+    except openai.AuthenticationError:
+        raise LLMError("The OpenRouter API key is not valid. Check OPENROUTER_API_KEY in your .env file.") from None
+    except openai.RateLimitError:
+        raise LLMError("OpenRouter rate limit reached or no credits left. Wait a moment and try again.") from None
+    except openai.APITimeoutError:
+        raise LLMError(f"OpenRouter did not answer in {config.TIMEOUT_SECONDS} seconds. Please try again.") from None
+    except openai.APIConnectionError:
+        raise LLMError("Cannot connect to OpenRouter. Check your internet connection and try again.") from None
+    except openai.APIStatusError as error:
+        raise LLMError(
+            f"OpenRouter returned an error (HTTP {error.status_code}): {_clean(error.message, api_key)}"
+        ) from None
+    except openai.APIError as error:
+        raise LLMError(f"OpenRouter request failed: {_clean(error.message, api_key)}") from None
+    seconds = time.perf_counter() - start
+
+    text = response.choices[0].message.content if response.choices else None
+    if not text or not text.strip():
+        raise LLMError("The model returned an empty answer. Please try again.")
+
+    usage = {}
+    if response.usage is not None:
+        usage = {
+            "prompt_tokens": response.usage.prompt_tokens,
+            "completion_tokens": response.usage.completion_tokens,
+            "total_tokens": response.usage.total_tokens,
+        }
+    return ChatResult(text=text, usage=usage, seconds=seconds)
