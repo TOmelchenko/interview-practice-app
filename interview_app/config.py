@@ -25,7 +25,7 @@ API_KEY_PLACEHOLDER = "your-key-here"
 
 # --- Interview model ----------------------------------------------------------
 
-MODEL = "anthropic/claude-haiku-5.5"
+MODEL = "openai/gpt-4o-mini"
 TEMPERATURE = 0.7  # valid range: 0.0-1.5
 MAX_TOKENS = 800
 TIMEOUT_SECONDS = 60
@@ -42,7 +42,7 @@ PROMPT_TECHNIQUE = "zero_shot"
 OUTPUT_CHECK_MODES = ("full", "leak_only", "off")
 OUTPUT_CHECK_MODE = "full"
 
-GUARD_MODEL = "anthropic/claude-haiku-5.5"  # fast and cheap: runs on every answer
+GUARD_MODEL = "openai/gpt-4o-mini"  # fast and cheap: runs on every answer
 GUARD_MAX_TOKENS = 100
 
 # --- Evaluation and live tests only ----------------------------------------------
