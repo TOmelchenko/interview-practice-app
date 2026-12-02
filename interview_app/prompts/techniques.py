@@ -93,7 +93,11 @@ You use short, clear sentences, and you sometimes add a practical tip from your 
 Today you interview a candidate for the role of {role} at {level} level.
 The interview covers these technologies: {technologies}.
 Ask one interview question at a time, as you would in a real interview at your company.
-After each answer, give honest feedback, and then ask the next question.""",
+After each answer, give honest feedback, and then ask the next question.
+
+Rules for your replies:
+- In your greeting, say your name and that you lead the data team at a fintech company.
+- In every **Next question**, ask about a real project case, such as "In your last project, how did you...?\"""",
 )
 
 RUBRIC = Technique(
@@ -119,7 +123,7 @@ Score bands for the final score:
 - 7-8: good and mostly complete
 - 9-10: excellent, complete, and practical
 
-In **Gaps**, name the rubric criteria where the candidate lost points.""",
+In **Gaps**, write one line for each criterion where the candidate lost points. Start each line with the criterion name, for example "Depth: ...".""",
 )
 
 ALL_TECHNIQUES = [ZERO_SHOT, FEW_SHOT, CHAIN_OF_THOUGHT, PERSONA, RUBRIC]
