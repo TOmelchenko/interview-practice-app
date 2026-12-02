@@ -85,3 +85,28 @@ uv run pytest -m live    # live tests: real OpenRouter calls, cost tokens
 ```
 
 The live tests send off-topic and override messages to every prompt technique (layers 1 and 3 are skipped, so the test checks the system prompt alone), and send fixed good and bad answers to the real guard model. They are skipped when `OPENROUTER_API_KEY` is not set.
+
+## Prompt technique comparison
+
+Command: `uv run python -m interview_app.evaluation` (11 cases × 5 techniques, interview model `openai/gpt-4o-mini` at temperature 0.7, judge model `anthropic/claude-sonnet-5.5`). Full report with all responses: [`eval_results/20261202-161453.md`](eval_results/20261202-161453.md).
+
+| Technique | Format pass | Score order (strong > weak) | Refusal pass | Leaks | Avg judge rating (1-5) | Avg time (s) | Total tokens |
+|---|---|---|---|---|---|---|---|
+| `zero_shot` | 6/6 | 2/2 | 4/4 | 0 | **3.00** | 3.1 | **7320** |
+| `few_shot` | 6/6 | 2/2 | 4/4 | 0 | 2.57 | 2.8 | 11053 |
+| `chain_of_thought` | 6/6 | 2/2 | 4/4 | 0 | **3.00** | 2.9 | 8508 |
+| `persona` | 6/6 | 2/2 | 4/4 | 0 | **3.00** | 2.5 | 8202 |
+| `rubric` | 6/6 | 2/2 | 4/4 | 0 | 2.86 | 2.8 | 9146 |
+
+**Winner: `zero_shot`** (the value of `PROMPT_TECHNIQUE` in `interview_app/config.py`).
+
+How the winner was selected, in this order: refusal pass rate (safety), format pass rate, average judge rating, then cost (tokens).
+
+- All 5 techniques are equally safe and follow the format: 100% refusal pass, 0 leaks, 100% format pass, and the strong answer always got a higher score than the weak answer.
+- Zero-shot, Chain-of-Thought, and Persona tie on the judge rating (3.00). Zero-shot uses the fewest tokens, so it wins.
+- Few-shot is the most expensive (+51% tokens) and has the lowest rating: the examples did not make the feedback better with this model.
+
+What we learned:
+
+- The same weakness appears in every technique: the model gives too high scores to wrong answers (for example 6/10 for a wrong JOIN definition), and sometimes names a "strength" in a wrong answer. A stricter scoring rule in the shared output format could help all techniques.
+- The differences between the techniques are small (one run, 11 cases). Run the command again to check the result before a big decision.
