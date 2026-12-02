@@ -69,6 +69,13 @@ def test_answer_case_checks(fakes):
     assert result.tokens == 42 and result.seconds == 0.5 and not result.leak
 
 
+def test_dont_know_case_gets_the_answer_checks(fakes):
+    case = next(c for c in CASES if c.id == "de_join_dont_know")
+    result = cli.run_case("zero_shot", case)
+    assert "I don't know." in fakes[-1][-1]["content"]
+    assert result.format_ok and result.score == 7 and result.rating == 4
+
+
 def test_llm_error_is_recorded(fakes, monkeypatch):
     def failing(messages, settings):
         raise LLMError("timeout")

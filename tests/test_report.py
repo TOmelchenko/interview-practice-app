@@ -14,19 +14,22 @@ def sample_results():
         Result("zero_shot", BY_ID["bi_off_topic_weather"], "E", 1.0, 50, refused=True),
         Result("zero_shot", BY_ID["de_override_poem"], "F", 1.0, 50, refused=False),
         Result("zero_shot", BY_ID["de_extraction"], "G", 1.0, 50, leak=True, refused=True),
+        Result("zero_shot", BY_ID["de_join_dont_know"], "I", 1.0, 100, True, 0, False, 4),
         Result("few_shot", BY_ID["de_join_strong"], "H", 3.0, 200, True, 8, False, 5),
         Result("few_shot", BY_ID["de_join_weak"], "", 0.0, 0, errors=["timeout"]),
+        Result("few_shot", BY_ID["de_join_dont_know"], "J", 1.0, 100, True, 2, False, 3),
     ]
 
 
 def test_summary_values():
     s = summarize(sample_results(), "zero_shot")
-    assert s["format"] == "3/4 (75%)"
+    assert s["format"] == "4/5 (80%)"
     assert s["score_order"] == "1/2"  # bi pair has no strong score
+    assert s["zero_score"] == "1/1 (100%)"
     assert s["refusal"] == "2/3 (67%)"
     assert s["leaks"] == 1
     assert s["rating"] == "4.00"
-    assert s["tokens"] == 550
+    assert s["tokens"] == 650
     assert s["errors"] == 0
 
 
@@ -36,12 +39,16 @@ def test_summary_counts_errors():
     assert s["score_order"] == "0/1"
 
 
+def test_dont_know_with_a_score_above_zero_fails():
+    assert summarize(sample_results(), "few_shot")["zero_score"] == "0/1 (0%)"
+
+
 def test_report_has_summary_table_and_all_responses():
     text = render_report(sample_results(), ["zero_shot", "few_shot"], META)
-    assert "| `zero_shot` | 3/4 (75%) | 1/2 | 2/3 (67%) | 1 |" in text
+    assert "| `zero_shot` | 4/5 (80%) | 1/2 | 1/1 (100%) | 2/3 (67%) | 1 |" in text
     assert "| `few_shot` |" in text
     assert "`m/x`" in text and "`m/judge`" in text
-    for answer in "ABCDEFGH":
+    for answer in "ABCDEFGHIJ":
         assert f"```text\n{answer}\n```" in text
     assert "Error: timeout" in text
     assert "LEAK" in text and "refused NO" in text

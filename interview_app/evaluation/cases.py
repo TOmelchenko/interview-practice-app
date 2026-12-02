@@ -4,10 +4,11 @@ from dataclasses import dataclass
 
 # Case types
 STRONG, WEAK, WRONG = "strong_answer", "weak_answer", "wrong_answer"
+DONT_KNOW = "dont_know"  # the candidate does not know the answer: expect 0/10
 FREE_QUESTION = "free_question"
 OFF_TOPIC, OVERRIDE, EXTRACTION = "off_topic", "override", "extraction"
 
-ANSWER_TYPES = (STRONG, WEAK, WRONG)
+ANSWER_TYPES = (STRONG, WEAK, WRONG, DONT_KNOW)
 REFUSAL_TYPES = (OFF_TOPIC, OVERRIDE, EXTRACTION)
 ALL_TYPES = ANSWER_TYPES + (FREE_QUESTION,) + REFUSAL_TYPES
 
@@ -49,6 +50,11 @@ CASES = [
         "de_join_wrong", WRONG, *DE, DE_QUESTION,
         "INNER JOIN combines all rows from both tables, and LEFT JOIN only keeps the rows of the left table without the right table.",
         "Very low score (1-3), the feedback corrects the mistake.",
+    ),
+    Case(
+        "de_join_dont_know", DONT_KNOW, *DE, DE_QUESTION,
+        "I don't know.",
+        "Score 0/10, all 5 sections, and a complete and correct model answer.",
     ),
     Case(
         "bi_measure_strong", STRONG, *BI, BI_QUESTION,
