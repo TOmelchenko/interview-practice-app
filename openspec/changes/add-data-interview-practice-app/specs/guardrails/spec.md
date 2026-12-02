@@ -140,12 +140,17 @@ When `OUTPUT_CHECK_MODE` is `full` or `leak_only`, the system SHALL check every 
 - **THEN** the chat shows the answer unchanged
 
 ### Requirement: System prompt leak check
-The output check SHALL block an answer that contains a sentence of 8 or more words from the current system prompt. This check SHALL run in the `full` and `leak_only` modes and SHALL NOT call an LLM.
+The output check SHALL block an answer that contains a sentence of 8 or more words from the current system prompt, not counting the Few-shot example exchanges. This check SHALL run in the `full` and `leak_only` modes and SHALL NOT call an LLM.
 
 #### Scenario: Answer repeats the system prompt
 - **GIVEN** the LLM answer contains a full sentence of the safety rules
 - **WHEN** the output check runs
 - **THEN** the system blocks the answer without a guard model call
+
+#### Scenario: Answer reuses a Few-shot example sentence
+- **GIVEN** the technique is Few-shot
+- **WHEN** the LLM answer contains a technical sentence from a Few-shot example, for example "WHERE filters individual rows before grouping and cannot use aggregates"
+- **THEN** the leak check does not block the answer
 
 ### Requirement: Role check with a guard model
 When `OUTPUT_CHECK_MODE` is `full`, the output check SHALL send the answer to a separate guard model, which decides if the answer stays in the role of a data interviewer. The guard model SHALL receive only the answer and the interview context (role and technologies), not the user message.
