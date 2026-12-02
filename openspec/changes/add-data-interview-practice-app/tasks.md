@@ -16,8 +16,8 @@
 
 ## 3. Role and technology catalog
 
-- [ ] 3.1 Implement `interview_app/catalog.py` with the 8 roles from the spec, at least 5 technologies per role, and `LEVELS = ["Junior", "Middle", "Senior"]` with default "Middle"
-- [ ] 3.2 Add `get_technologies(role)` and write `tests/test_catalog.py`: all required roles exist, each role has ≥ 5 technologies, Data Engineer contains Apache Spark and not Power BI, BI Developer contains Power BI; verify `uv run pytest tests/test_catalog.py` passes
+- [x] 3.1 Implement `interview_app/catalog.py` with the 8 roles from the spec, at least 5 technologies per role, and `LEVELS = ["Junior", "Middle", "Senior"]` with default "Middle"
+- [x] 3.2 Add `get_technologies(role)` and write `tests/test_catalog.py`: all required roles exist, each role has ≥ 5 technologies, Data Engineer contains Apache Spark and not Power BI, BI Developer contains Power BI; verify `uv run pytest tests/test_catalog.py` passes
 
 ## 4. Input guard (layer 1)
 
