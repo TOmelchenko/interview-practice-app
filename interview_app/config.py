@@ -1,0 +1,60 @@
+"""Application settings.
+
+All values here are developer settings. The UI does not show them,
+and the user cannot change them. Edit this file to change them.
+"""
+
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# --- OpenRouter -------------------------------------------------------------
+
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+APP_NAME = "Interview Practice App"  # sent as X-Title, shown in the OpenRouter dashboard
+APP_URL = "http://localhost:8501"  # sent as HTTP-Referer
+
+# The value in .env.example. We treat it as "no key".
+API_KEY_PLACEHOLDER = "your-key-here"
+
+# --- Interview model ----------------------------------------------------------
+
+MODEL = "anthropic/claude-haiku-5.5"
+TEMPERATURE = 0.7  # valid range: 0.0-1.5
+MAX_TOKENS = 800
+TIMEOUT_SECONDS = 60
+
+# Active system prompt technique. One of: zero_shot, few_shot,
+# chain_of_thought, persona, rubric. Set to the winner of the evaluation.
+PROMPT_TECHNIQUE = "zero_shot"
+
+# --- Output check (guardrails layer 3) -----------------------------------------
+
+# "full"      - leak check + role check by GUARD_MODEL + safe message
+# "leak_only" - leak check + safe message, no guard model call (saves tokens)
+# "off"       - no output check (for debugging only)
+OUTPUT_CHECK_MODES = ("full", "leak_only", "off")
+OUTPUT_CHECK_MODE = "full"
+
+GUARD_MODEL = "anthropic/claude-haiku-5.5"  # fast and cheap: runs on every answer
+GUARD_MAX_TOKENS = 100
+
+# --- Evaluation and live tests only ----------------------------------------------
+
+JUDGE_MODEL = "anthropic/claude-sonnet-5.5"  # stronger model for rating answers
+JUDGE_MAX_TOKENS = 300
+
+# --- Limits ----------------------------------------------------------------------
+
+MAX_INPUT_CHARS = 2000
+HISTORY_LIMIT = 20  # chat messages sent to the LLM, plus the system prompt
+
+
+def get_api_key() -> str | None:
+    """Return the OpenRouter API key, or None when it is not set."""
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key or key == API_KEY_PLACEHOLDER:
+        return None
+    return key

@@ -11,8 +11,8 @@
 
 ## 2. Configuration
 
-- [ ] 2.1 Implement `interview_app/config.py`: load `.env`, define `MODEL`, `GUARD_MODEL`, `OUTPUT_CHECK_MODE = "full"`, `JUDGE_MODEL`, `PROMPT_TECHNIQUE = "zero_shot"`, `TEMPERATURE = 0.7`, `MAX_TOKENS=800`, `TIMEOUT_SECONDS=60`, `MAX_INPUT_CHARS=2000`, `HISTORY_LIMIT=20`; verify the model IDs exist on https://openrouter.ai/models
-- [ ] 2.2 Add `get_api_key()` that returns `None` when the key is missing, and write `tests/test_config.py`: `monkeypatch` sets and unsets the variable; `TEMPERATURE` is from 0.0 to 1.5; `MODEL`, `GUARD_MODEL`, and `JUDGE_MODEL` are non-empty `provider/name` IDs; `OUTPUT_CHECK_MODE` is one of `full`, `leak_only`, `off`; verify `uv run pytest tests/test_config.py` passes
+- [x] 2.1 Implement `interview_app/config.py`: load `.env`, define `MODEL`, `GUARD_MODEL`, `OUTPUT_CHECK_MODE = "full"`, `JUDGE_MODEL`, `PROMPT_TECHNIQUE = "zero_shot"`, `TEMPERATURE = 0.7`, `MAX_TOKENS=800`, `TIMEOUT_SECONDS=60`, `MAX_INPUT_CHARS=2000`, `HISTORY_LIMIT=20`; verify the model IDs exist on https://openrouter.ai/models
+- [x] 2.2 Add `get_api_key()` that returns `None` when the key is missing, and write `tests/test_config.py`: `monkeypatch` sets and unsets the variable; `TEMPERATURE` is from 0.0 to 1.5; `MODEL`, `GUARD_MODEL`, and `JUDGE_MODEL` are non-empty `provider/name` IDs; `OUTPUT_CHECK_MODE` is one of `full`, `leak_only`, `off`; verify `uv run pytest tests/test_config.py` passes
 
 ## 3. Role and technology catalog
 
