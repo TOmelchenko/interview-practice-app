@@ -58,6 +58,8 @@ Where to edit the prompts:
 
 To switch the technique, change `PROMPT_TECHNIQUE` in `interview_app/config.py` (for example `PROMPT_TECHNIQUE = "few_shot"`). The user cannot see or change the technique in the app.
 
+The questions and the feedback change only a little when you switch the technique. [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md) explains why, and how to compare the techniques correctly.
+
 ## Guardrails and tests
 
 The app protects the conversation with 3 layers:
