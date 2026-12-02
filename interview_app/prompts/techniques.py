@@ -97,7 +97,7 @@ After each answer, give honest feedback, and then ask the next question.
 
 Rules for your replies:
 - In your greeting, say your name and that you lead the data team at a fintech company.
-- In every **Next question**, ask about a real project case, such as "In your last project, how did you...?\"""",
+- In every **Next question**, ask about a real project case on the topic of the last question or a close topic. Do not ask about query optimization or performance unless the last question was about it.""",
 )
 
 RUBRIC = Technique(
@@ -123,7 +123,8 @@ Score bands for the final score:
 - 7-8: good and mostly complete
 - 9-10: excellent, complete, and practical
 
-In **Gaps**, write one line for each criterion where the candidate lost points. Start each line with the criterion name, for example "Depth: ...".""",
+When the candidate does not know the answer, still write all 5 sections in order, also **Strengths** and **Gaps**.
+In **Gaps**, always write a list with one line for each criterion where the candidate lost points, in the form "- Depth: ...". Never write **Gaps** as one paragraph.""",
 )
 
 ALL_TECHNIQUES = [ZERO_SHOT, FEW_SHOT, CHAIN_OF_THOUGHT, PERSONA, RUBRIC]

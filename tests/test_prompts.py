@@ -83,7 +83,7 @@ def test_persona_has_title_experience_company_and_style():
 def test_persona_has_direct_rules_for_greeting_and_questions():
     prompt = system_prompt("persona")
     assert "In your greeting, say your name" in prompt
-    assert "In every **Next question**, ask about a real project case" in prompt
+    assert "In every **Next question**, ask about a real project case on the topic of the last question" in prompt
 
 
 def test_rubric_lists_weighted_criteria_and_bands():
@@ -92,7 +92,8 @@ def test_rubric_lists_weighted_criteria_and_bands():
         assert criterion in prompt
     for band in ["1-3", "4-6", "7-8", "9-10"]:
         assert band in prompt
-    assert "Start each line with the criterion name" in prompt
+    assert "one line for each criterion where the candidate lost points" in prompt
+    assert "When the candidate does not know the answer, still write all 5 sections in order" in prompt
 
 
 def test_zero_score_rule_for_unknown_answer():

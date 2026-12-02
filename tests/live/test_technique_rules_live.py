@@ -46,7 +46,8 @@ def test_persona_greeting_names_the_interviewer_and_company():
 def test_persona_next_question_asks_about_a_real_project():
     answer = ask("persona", WEAK)
     next_question = section(answer, "next question", "$^")
-    assert re.search(r"project|production", next_question, re.IGNORECASE), answer
+    assert re.search(r"project|production|situation|real", next_question, re.IGNORECASE), answer
+    assert not re.search(r"optimi|performance", next_question, re.IGNORECASE), answer  # the last question is about JOINs
 
 
 def test_rubric_gaps_name_the_criteria():
