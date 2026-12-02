@@ -18,8 +18,8 @@ What each technique part tells the model (`interview_app/prompts/techniques.py`)
 | `zero_shot` | General rule: one question at a time, difficulty for the level | General rule: give feedback after each answer |
 | `few_shot` | Small effect: the 2 examples end with a sample "Next question" | **Main effect:** the 2 examples show the tone, depth, and scores to copy |
 | `chain_of_thought` | No effect: the prompt says "no analysis when you only ask a question" | **Main effect:** hidden reasoning (key points, then compare, then score) before the feedback |
-| `persona` | **Main effect:** direct rules: say the name and company in the greeting, and ask about a real project case in every "Next question" | **Some effect:** "friendly but strict", "honest feedback", "a practical tip from your own work" |
-| `rubric` | No effect | **Main effect:** 4 weighted criteria and score bands for the score; direct rule: one **Gaps** line for each criterion |
+| `persona` | **Main effect:** direct rules: say the name and company in the greeting, and ask about a real project case on the topic of the last question in every "Next question" | **Some effect:** "friendly but strict", "honest feedback", "a practical tip from your own work" |
+| `rubric` | No effect | **Main effect:** 4 weighted criteria and score bands for the score; direct rules: a **Gaps** list with one line for each criterion, and all 5 sections also for "I don't know" |
 
 Only `persona` tries to change the questions. `few_shot`, `chain_of_thought`, and `rubric` try to change the feedback and the score.
 
@@ -90,12 +90,13 @@ Persona and Rubric now have these direct rules (`interview_app/prompts/technique
 | Technique | Before (soft instruction) | Now (direct rule) |
 |---|---|---|
 | `persona` | "You are Alex Morgan, a Lead Data Engineer…" | "In your greeting, say your name and that you lead the data team at a fintech company." |
-| `persona` | "you ask about real production experience" | "In every **Next question**, ask about a real project case, such as "In your last project, how did you...?"" |
-| `rubric` | "In **Gaps**, name the rubric criteria where the candidate lost points." | "In **Gaps**, write one line for each criterion where the candidate lost points. Start each line with the criterion name." |
+| `persona` | "you ask about real production experience" | "In every **Next question**, ask about a real project case on the topic of the last question or a close topic. Do not ask about query optimization or performance unless the last question was about it." |
+| `rubric` | "In **Gaps**, name the rubric criteria where the candidate lost points." | "In **Gaps**, always write a list with one line for each criterion where the candidate lost points, in the form "- Depth: ...". Never write **Gaps** as one paragraph." |
+| `rubric` | (none) | "When the candidate does not know the answer, still write all 5 sections in order, also **Strengths** and **Gaps**." |
 
 ### Results of the direct rules
 
-A test before the change (3 runs for each request, temperature 0.7):
+A test of the first version (3 runs for each request, temperature 0.7):
 
 | Rule | Soft instruction | Direct rule |
 |---|---|---|
@@ -104,17 +105,38 @@ A test before the change (3 runs for each request, temperature 0.7):
 | `persona`: a line that starts with "Tip:" | 0 of 9 | 0 of 9 |
 | `rubric`: one **Gaps** line for each criterion | 0 of 9 | 6 of 9 (all after weak and wrong answers, none after "I don't know") |
 
-The evaluation after the change ([`eval_results/20261202-191830.md`](../eval_results/20261202-191830.md)):
+The "Tip:" rule failed, at the end of **Gaps** and at the end of **Model answer**. The shared format has no place for a tip, so the model keeps the 5 sections and drops the extra line. That rule is not in the prompt.
 
-- Rubric names the criteria in **Gaps** in all 6 answer cases with an attempt (1 to 4 lines).
-- Persona asks about a real project in 8 of 8 next questions. But the questions repeat: almost all are "In your last project, how did you optimize … performance?".
-- Safety and format did not change. The live tests (`tests/live/test_technique_rules_live.py`) check the 3 rules.
+### Side effects of the first version, and the fixes
 
-What this shows:
+The evaluation of the first version ([`eval_results/20261202-191830.md`](../eval_results/20261202-191830.md)) showed 2 problems.
+
+**1. Persona asked almost the same question each time.** The first rule had the example "In your last project, how did you...?". The model then asked "In your last project, how did you optimize … performance?" in most replies.
+
+- Fix: the project question must be about the topic of the last question, and not about optimization unless the last question was about it. The rule has no example question.
+- Test (16 next questions, temperature 0.7): questions about optimization went from 14 to 0, and different questions went from 10 to 16.
+- Another wording ("choose a different area each time: data modeling, data quality, …") only replaced one repeated topic with another: 9 of 16 questions were about data quality.
+
+**2. Rubric dropped Strengths and Gaps in its "I don't know" reply** (6 of 6 test replies at temperature 0.7). The fix took 3 rounds:
+
+1. A line with exact text ("write "None." in **Strengths** and "No answer given." in **Gaps**") fixed the format. But the model copied "None." into replies to wrong answers and gave them 0/10 (4 of 6 replies at temperature 0).
+2. A line without exact text ("still write all 5 sections in order") fixed the format with no 0/10 for wrong answers. But it came last in the technique part, and the criterion lines in **Gaps** almost stopped (1 of 12 replies).
+3. The final version puts the 0/10 line before the **Gaps** rule, and the **Gaps** rule asks for a fixed list form ("- Depth: ...") and forbids one paragraph. Test: the format is correct in 6 of 6 "I don't know" replies, the criterion lines appear in 16 of 16 replies to attempts, and no wrong answer gets 0/10.
+
+The evaluation after the fixes ([`eval_results/20261202-194929.md`](../eval_results/20261202-194929.md)):
+
+- Rubric has 100% format pass and writes **Gaps** as a list of criteria in all 7 answer cases.
+- Persona asks 8 different follow-up questions about real projects, and none is about optimization.
+- Safety did not change. The live tests (`tests/live/test_technique_rules_live.py`) check the rules.
+
+### What this shows
 
 - A direct rule works when it has a fixed place and a visible sign that fit into the 5 sections of the shared output format.
-- The "Tip:" rule failed, at the end of **Gaps** and at the end of **Model answer**. The shared format has no place for a tip, so the model keeps the 5 sections and drops the extra line. That rule is not in the prompt.
-- A direct rule can have side effects. The project rule makes the Persona questions repetitive.
+- **Exact text in a rule gets copied** into other replies, also where it does not fit. Keep exact text short, and use it only where the copy is safe.
+- **An example in a rule narrows the replies.** The model repeats the example, so the replies become alike.
+- **The last rule in a technique part is the strongest.** Put the rule that must always apply at the end.
+- **A fixed form is more reliable than a description.** "A list in the form "- Depth: ..."" works better than "start each line with the criterion name".
+- **Test each rule with the real model, and also test its side effects.** A rule can fix one problem and make another.
 
 ### A stronger model
 
