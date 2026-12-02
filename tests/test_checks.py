@@ -18,6 +18,10 @@ def test_missing_section_fails(missing):
     assert not has_output_format(FULL.replace(missing, ""))
 
 
+def test_zero_score_format_passes():
+    assert has_output_format(FULL.replace("**Score: 6/10**", "**Score: 0/10**"))
+
+
 def test_missing_score_fails():
     assert not has_output_format(FULL.replace("**Score: 6/10**", "Score: good"))
 
@@ -29,7 +33,7 @@ def test_missing_score_fails():
         ("Score: 10/10", 10),
         ("**Score:** 3 / 10", 3),
         ("score - 1/10", 1),
-        ("Score: 0/10", None),
+        ("Score: 0/10", 0),  # the candidate does not know the answer
         ("Score: 11/10", None),
         ("no score here", None),
     ],

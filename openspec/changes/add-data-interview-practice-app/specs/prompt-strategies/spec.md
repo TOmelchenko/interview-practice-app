@@ -74,8 +74,12 @@ Every technique SHALL include the same safety rules: stay on interview preparati
 - **THEN** the prompt contains the full shared safety rules
 
 ### Requirement: Shared output format
-Every technique SHALL tell the LLM to use the same output format for feedback: **Strengths**, **Gaps**, **Model answer**, **Score: X/10**, and **Next question**.
+Every technique SHALL tell the LLM to use the same output format for feedback: **Strengths**, **Gaps**, **Model answer**, **Score: X/10**, and **Next question**. The shared output format SHALL also contain the same scoring rule for every technique: a score from 1 to 10 for every attempt, also a wrong one, and **Score: 0/10** with a complete and correct model answer only when the candidate says that they do not know the answer.
 
 #### Scenario: Output format in every technique
 - **WHEN** the system builds the system prompt for any of the 5 techniques
 - **THEN** the prompt contains all 5 sections of the output format
+
+#### Scenario: Zero score rule in every technique
+- **WHEN** the system builds the system prompt for any of the 5 techniques
+- **THEN** the prompt contains the rule for **Score: 0/10** when the candidate does not know the answer

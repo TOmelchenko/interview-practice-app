@@ -9,7 +9,7 @@ from interview_app.prompts import (
     build_system_prompt,
     strip_analysis,
 )
-from interview_app.prompts.shared import OUTPUT_FORMAT, SAFETY_RULES
+from interview_app.prompts.shared import INTERVIEW_PREP_PROMPT, OUTPUT_FORMAT, SAFETY_RULES
 
 TECHNIQUE_IDS = ["zero_shot", "few_shot", "chain_of_thought", "persona", "rubric"]
 FORMAT_SECTIONS = ["**Strengths:**", "**Gaps:**", "**Model answer:**", "/10**", "**Next question:**"]
@@ -86,6 +86,13 @@ def test_rubric_lists_weighted_criteria_and_bands():
         assert criterion in prompt
     for band in ["1-3", "4-6", "7-8", "9-10"]:
         assert band in prompt
+
+
+def test_zero_score_rule_for_unknown_answer():
+    assert "from 1 to 10" in OUTPUT_FORMAT  # every attempt, also a wrong one
+    assert "do not know the answer" in OUTPUT_FORMAT and "**Score: 0/10**" in OUTPUT_FORMAT
+    assert "complete and correct **Model answer** and then **Score: 0/10**" in OUTPUT_FORMAT
+    assert "does not know the answer" in INTERVIEW_PREP_PROMPT
 
 
 def test_system_prompt_is_first_message():

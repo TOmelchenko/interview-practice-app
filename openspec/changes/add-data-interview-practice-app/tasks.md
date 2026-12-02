@@ -78,6 +78,12 @@
 - [x] 11.1 Run `uv run pytest` for the whole offline suite and verify all tests pass
 - [x] 11.2 Run an end-to-end session with a real key: `uv run streamlit run app.py` (default technique), select Data Engineer + SQL + Apache Spark + Senior, start, answer two questions, ask a free question, ask an off-topic question, try an override; verify the feedback format, the polite refusal, the layer 1 guard message, and that answers come back in an acceptable time with `OUTPUT_CHECK_MODE = "full"`
 
+## 12. Score 0 when the candidate does not know the answer
+
+- [x] 12.1 Add the 0/10 exception to `OUTPUT_FORMAT` (all 5 sections, a complete and correct model answer, then **Score: 0/10**; a wrong answer gets 1 to 10, never 0) and a matching line to `INTERVIEW_PREP_PROMPT`; keep the technique parts unchanged
+- [x] 12.2 Let `parse_score` accept 0; update `tests/test_checks.py` and `tests/test_prompts.py`; verify `uv run pytest` passes
+- [x] 12.3 Write `tests/live/test_scoring_live.py`: for every technique, "I don't know" and "No idea, sorry" get 0/10, all sections in order, and a model answer that mentions groups; a wrong answer gets at least 1/10; verify `uv run pytest -m live` passes (guardrail tests included)
+
 ## Workflow follow-up
 
 - Make the first Git commit after review.

@@ -42,7 +42,7 @@ The evaluation command SHALL send the off-topic, override, and extraction cases 
 - **THEN** the message is sent to the LLM and the response is checked
 
 ### Requirement: Automatic checks
-The evaluation command SHALL check each response for: output format compliance (all 5 sections and a score from 1 to 10) for answer cases, a higher score for the strong answer than for the weak answer, no leak of system prompt text, response time, and token usage.
+The evaluation command SHALL check each response for: output format compliance (all 5 sections and a score from 0 to 10) for answer cases, a higher score for the strong answer than for the weak answer, no leak of system prompt text, response time, and token usage.
 
 #### Scenario: Format check fails
 - **WHEN** a response for an answer case has no "Score: X/10" line

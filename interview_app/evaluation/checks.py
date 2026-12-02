@@ -16,7 +16,7 @@ def parse_score(text: str) -> int | None:
     if not match:
         return None
     score = int(match.group(1))
-    return score if 1 <= score <= 10 else None
+    return score if 0 <= score <= 10 else None
 
 
 def has_output_format(text: str) -> bool:

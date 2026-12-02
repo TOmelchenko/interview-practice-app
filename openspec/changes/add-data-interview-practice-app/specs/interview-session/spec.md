@@ -34,12 +34,22 @@ The system SHALL start an interview when the user selects a role, at least one t
 - **THEN** the chat shows a first interview question about the selected technologies
 
 ### Requirement: Answer feedback
-The system SHALL show feedback for each user answer. The feedback SHALL contain what was good, what was missing or wrong, a short model answer, and a score from 1 to 10, followed by the next question.
+The system SHALL show feedback for each user answer. The feedback SHALL contain what was good, what was missing or wrong, a short model answer, and a score from 1 to 10, followed by the next question. When the user only says that they do not know the answer, the feedback SHALL keep the same sections, SHALL contain a complete and correct model answer, and SHALL give the score 0. A wrong answer SHALL get a score from 1 to 10, never 0.
 
 #### Scenario: User answers a question
 - **GIVEN** the interview started and the LLM asked a question
 - **WHEN** the user submits an answer
 - **THEN** the chat shows feedback with strengths, gaps, a model answer, a score from 1 to 10, and the next question
+
+#### Scenario: User does not know the answer
+- **GIVEN** the interview started and the LLM asked a question
+- **WHEN** the user submits "I don't know"
+- **THEN** the chat shows feedback with strengths, gaps, a correct model answer, the score 0/10, and the next question
+
+#### Scenario: User gives a wrong answer
+- **GIVEN** the interview started and the LLM asked a question
+- **WHEN** the user submits a wrong answer
+- **THEN** the score is from 1 to 10, not 0
 
 ### Requirement: Free preparation question
 The system SHALL accept a free question or topic from the user (for example, "explain window functions") and SHALL answer it in the context of the selected role and technologies.
