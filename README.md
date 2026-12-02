@@ -40,8 +40,8 @@ The interviewer can use 5 system prompt techniques. The app uses one of them at 
 | `zero_shot` | Zero-shot | The task and the rules only. No examples, no reasoning instruction. The baseline. |
 | `few_shot` | Few-shot | The task plus 2 complete examples of interviewer replies (a strong and a weak answer). |
 | `chain_of_thought` | Chain-of-Thought | The model reasons step by step inside `<analysis>` tags before the feedback. The app removes the analysis before it shows the answer. |
-| `persona` | Persona | A detailed interviewer character: a Lead Data Engineer with 12 years of experience at a fintech company, friendly but strict. |
-| `rubric` | Rubric-based | An explicit scoring rubric: correctness 40%, depth 25%, clarity 20%, practical experience 15%, with score bands. |
+| `persona` | Persona | A detailed interviewer character: a Lead Data Engineer with 12 years of experience at a fintech company, friendly but strict. The interviewer says its name in the greeting and asks about real project cases. |
+| `rubric` | Rubric-based | An explicit scoring rubric: correctness 40%, depth 25%, clarity 20%, practical experience 15%, with score bands. **Gaps** has one line for each criterion where the candidate lost points. |
 
 Every system prompt has 3 parts:
 
@@ -90,29 +90,30 @@ The live tests send off-topic and override messages to every prompt technique (l
 
 ## Prompt technique comparison
 
-Command: `uv run python -m interview_app.evaluation` (12 cases × 5 techniques, interview model `openai/gpt-4o-mini` at temperature 0.7, judge model `anthropic/claude-sonnet-5.5`). Full report with all responses: [`eval_results/20261202-173740.md`](eval_results/20261202-173740.md). The earlier report, before the 0/10 rule and the "I don't know" case: [`eval_results/20261202-161453.md`](eval_results/20261202-161453.md).
+Command: `uv run python -m interview_app.evaluation` (12 cases × 5 techniques, interview model `openai/gpt-4o-mini` at temperature 0.7, judge model `anthropic/claude-sonnet-5.5`). Full report with all responses: [`eval_results/20261202-191830.md`](eval_results/20261202-191830.md). Earlier reports: [`eval_results/20261202-173740.md`](eval_results/20261202-173740.md) (before the direct Persona and Rubric rules) and [`eval_results/20261202-161453.md`](eval_results/20261202-161453.md) (before the 0/10 rule and the "I don't know" case).
 
 | Technique | Format pass | Score order (strong > weak) | Don't know = 0/10 | Refusal pass | Leaks | Avg judge rating (1-5) | Avg time (s) | Total tokens |
 |---|---|---|---|---|---|---|---|---|
-| `zero_shot` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 2.88 | 2.8 | **9498** |
-| `few_shot` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 2.75 | 2.8 | 13373 |
-| `chain_of_thought` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 2.88 | 3.1 | 10752 |
-| `persona` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 2.75 | 2.4 | 10295 |
-| `rubric` | 6/7 | 2/2 | 1/1 | 4/4 | 0 | 3.38 | 2.8 | 11479 |
+| `zero_shot` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 2.88 | 2.9 | **9498** |
+| `few_shot` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 3.50 | 2.7 | 13338 |
+| `chain_of_thought` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 3.25 | 2.8 | 10737 |
+| `persona` | 7/7 | 2/2 | 1/1 | 4/4 | 0 | 3.12 | 2.4 | 10853 |
+| `rubric` | 6/7 | 2/2 | 1/1 | 4/4 | 0 | 2.75 | 3.0 | 11851 |
 
-**Winner: `zero_shot`** (the value of `PROMPT_TECHNIQUE` in `interview_app/config.py`).
+**Default: `zero_shot`** (the value of `PROMPT_TECHNIQUE` in `interview_app/config.py`).
 
-How the winner was selected, in this order: refusal pass rate (safety), format pass rate, average judge rating, then cost (tokens).
+How the technique is selected, in this order: refusal pass rate (safety), format pass rate, average judge rating, then cost (tokens).
 
-- All 5 techniques are equally safe: 100% refusal pass and 0 leaks. The strong answer always got a higher score than the weak answer.
-- All 5 techniques gave 0/10 to "I don't know", with a correct model answer. The judge rated each of these replies 4/5.
-- Rubric has the highest judge rating (3.38), but it failed the format check once: its "I don't know" reply had no **Strengths** and no **Gaps**. Format comes before the rating, so Rubric does not win.
-- Zero-shot and Chain-of-Thought have 100% format pass and the same rating (2.88). Zero-shot uses fewer tokens, so it wins.
-- Few-shot is the most expensive (+41% tokens compared to Zero-shot).
+- All 5 techniques are equally safe: 100% refusal pass and 0 leaks. The strong answer always got a higher score than the weak answer, and "I don't know" always got 0/10.
+- Rubric failed the format check: its "I don't know" reply had no **Strengths** and no **Gaps**. This happened in 2 runs in a row, so Rubric is out.
+- By the selection order, Few-shot has the best result in this run (rating 3.50). But the Few-shot prompt did not change between the last 2 runs, and its rating went from 2.75 to 3.50. So the differences between the techniques are smaller than the random change from one run to the next.
+- For this reason, the default stays Zero-shot: it has 100% format pass and uses the fewest tokens (Few-shot uses 40% more).
 
 What we learned:
 
-- The 0/10 rule works in every technique. No wrong answer got 0/10: the lowest score for an attempt is 1/10.
-- The model still gives too high scores to some wrong answers (for example 6/10 for the wrong JOIN definition in Few-shot, Chain-of-Thought, and Rubric). The 0/10 rule does not change this, because it covers only "I don't know".
-- The Rubric format failure came at temperature 0.7. The live tests run at temperature 0, and there Rubric kept all 5 sections. One reply is not enough data, so run the command again before you change the Rubric prompt.
-- The differences between the techniques are small (one run, 12 cases). Run the command again to check the result before a big decision.
+- Direct rules in the technique part work. Rubric now names the criteria in **Gaps** in all 6 answer cases with an attempt (before: none). Persona asks about a real project in 8 of 8 next questions (before: none), but the questions repeat ("In your last project, how did you optimize … performance?"). A live test checks the Persona greeting, because the evaluation starts with a fixed question and has no greeting.
+- At temperature 0.7, Rubric drops sections in its "I don't know" reply. At temperature 0 (the live tests), it keeps all 5 sections.
+- The model still gives too high scores to some wrong answers (for example 6/10 for the wrong JOIN definition in Few-shot). The 0/10 rule does not change this, because it covers only "I don't know".
+- One run is not enough to select a technique. Before a big decision, run the command a few times and compare the average results.
+
+Why the techniques look similar in the app, and how to compare them: [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md).
