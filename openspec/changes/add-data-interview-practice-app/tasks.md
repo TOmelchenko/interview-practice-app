@@ -75,7 +75,7 @@
 
 ## 11. Integration check
 
-- [ ] 11.1 Run `uv run pytest` for the whole offline suite and verify all tests pass
+- [x] 11.1 Run `uv run pytest` for the whole offline suite and verify all tests pass
 - [ ] 11.2 Run an end-to-end session with a real key: `uv run streamlit run app.py` (default technique), select Data Engineer + SQL + Apache Spark + Senior, start, answer two questions, ask a free question, ask an off-topic question, try an override; verify the feedback format, the polite refusal, the layer 1 guard message, and that answers come back in an acceptable time with `OUTPUT_CHECK_MODE = "full"`
 
 ## Workflow follow-up
