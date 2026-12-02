@@ -41,7 +41,7 @@ def render(msg: dict) -> None:
         elif msg["kind"] == "error":
             st.error(msg["content"])
         else:
-            st.markdown(msg["content"])  # HTML is escaped: unsafe_allow_html stays False
+            st.markdown(msg["content"])  # Streamlit escapes HTML here by default
 
 
 def ask_llm(role: str, technologies: list[str], level: str, user_text: str | None) -> str:
