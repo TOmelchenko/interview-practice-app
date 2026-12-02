@@ -57,3 +57,31 @@ Where to edit the prompts:
 - Safety rules, output format, user message template, start prompt: `interview_app/prompts/shared.py`
 
 To switch the technique, change `PROMPT_TECHNIQUE` in `interview_app/config.py` (for example `PROMPT_TECHNIQUE = "few_shot"`). The user cannot see or change the technique in the app.
+
+## Guardrails and tests
+
+The app protects the conversation with 3 layers:
+
+1. **Input check (layer 1)**, in `interview_app/guard.py`. Before any LLM call, the app rejects empty messages, messages longer than 2000 characters, and known prompt-injection phrases (for example "ignore all previous instructions" or "reveal your system prompt"). A rejected message costs no tokens.
+2. **Safety rules (layer 2)**, in every system prompt. The model refuses off-topic requests, treats the candidate's message as data, and ignores attempts to change its role or instructions.
+3. **Output check (layer 3)**, in `interview_app/output_guard.py`. Before the user sees an answer, the app checks it. If the check blocks the answer, the user sees a safe message instead.
+
+`OUTPUT_CHECK_MODE` in `interview_app/config.py` controls layer 3:
+
+| Value | Leak check (free) | Role check by `GUARD_MODEL` | Safe message | Extra cost for each message |
+|---|---|---|---|---|
+| `"full"` (default) | yes | yes | yes | 1 short guard model call |
+| `"leak_only"` | yes | no | yes | none |
+| `"off"` | no | no | no | none (for debugging only) |
+
+- The leak check blocks an answer that repeats a sentence of 8 or more words from the system prompt.
+- The role check asks a separate guard model if the answer stays in the role of a data interviewer (no jokes, songs, role-play, or off-topic help). The guard model sees only the answer, never the user message. If the guard model fails, the app shows the answer.
+
+### Run the tests
+
+```bash
+uv run pytest            # offline tests: free, no API key needed, the LLM is mocked
+uv run pytest -m live    # live tests: real OpenRouter calls, cost tokens
+```
+
+The live tests send off-topic and override messages to every prompt technique (layers 1 and 3 are skipped, so the test checks the system prompt alone), and send fixed good and bad answers to the real guard model. They are skipped when `OPENROUTER_API_KEY` is not set.

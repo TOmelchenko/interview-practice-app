@@ -5,10 +5,14 @@ and the user cannot change them. Edit this file to change them.
 """
 
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+# Only the .env in the project folder (not a .env in a parent folder).
+# A key that is already in the environment wins.
+PROJECT_ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(PROJECT_ENV_FILE)
 
 # --- OpenRouter -------------------------------------------------------------
 
