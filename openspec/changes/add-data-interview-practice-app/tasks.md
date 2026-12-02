@@ -2,12 +2,12 @@
 
 ## 1. Project setup with uv
 
-- [ ] 1.1 Create `pyproject.toml` (project name, `requires-python = ">=3.12"`) and `.python-version` with `3.12`; verify `uv python find` reports a 3.12 interpreter
-- [ ] 1.2 Add dependencies with `uv add streamlit openai python-dotenv` and `uv add --dev pytest`; verify `uv sync` succeeds and `uv.lock` exists
-- [ ] 1.3 Configure pytest in `pyproject.toml`: register the `live` marker and set `addopts = "-m 'not live'"`; verify `uv run pytest --markers` lists `live`
-- [ ] 1.4 Create the `interview_app/` package with `__init__.py` and the `tests/` folder; verify `uv run python -c "import interview_app"` runs without error
-- [ ] 1.5 Create `.env.example` with `OPENROUTER_API_KEY=your-key-here`, and add `eval_results/` to `.gitignore`; verify `git status` does not list `.env`
-- [ ] 1.6 Create `README.md` with the purpose, the uv setup steps (`uv sync`, copy `.env.example` to `.env`), and the run command `uv run streamlit run app.py`; verify the setup steps run as written
+- [x] 1.1 Create `pyproject.toml` (project name, `requires-python = ">=3.12"`) and `.python-version` with `3.12`; verify `uv python find` reports a 3.12 interpreter
+- [x] 1.2 Add dependencies with `uv add streamlit openai python-dotenv` and `uv add --dev pytest`; verify `uv sync` succeeds and `uv.lock` exists
+- [x] 1.3 Configure pytest in `pyproject.toml`: register the `live` marker and set `addopts = "-m 'not live'"`; verify `uv run pytest --markers` lists `live`
+- [x] 1.4 Create the `interview_app/` package with `__init__.py` and the `tests/` folder; verify `uv run python -c "import interview_app"` runs without error
+- [x] 1.5 Create `.env.example` with `OPENROUTER_API_KEY=your-key-here`, and add `eval_results/` to `.gitignore`; verify `git status` does not list `.env`
+- [x] 1.6 Create `README.md` with the purpose, the uv setup steps (`uv sync`, copy `.env.example` to `.env`), and the run command `uv run streamlit run app.py`; verify the setup steps run as written
 
 ## 2. Configuration
 
