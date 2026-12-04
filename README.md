@@ -47,6 +47,7 @@ The speech model often writes technical names wrong (for example "TBT" for "dbt"
 - A recording costs about $0.0002 for each minute of audio.
 - A recording can be 3 minutes or shorter. The app rejects a longer recording before it calls OpenRouter. The input limit of 2000 characters is about 2–2.5 minutes of speech.
 - The browser allows the microphone only on `localhost` and on HTTPS pages.
+- If the browser blocks the microphone, a red **!** icon replaces the microphone button. Allow the microphone for the page in the browser site settings, then reload the page. You can still type.
 
 Settings in `interview_app/config.py` (the app does not show them):
 
