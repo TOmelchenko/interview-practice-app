@@ -23,21 +23,13 @@ The system SHALL show a microphone control in the chat box while an interview is
 The system SHALL send each submitted recording to the OpenRouter speech-to-text API with the same API key as the interview requests. The system SHALL use one speech model ID, set by `TRANSCRIBE_MODEL` in the configuration, and SHALL ask for text in the language set by `TRANSCRIBE_LANGUAGE`. The UI SHALL NOT show these values.
 
 #### Scenario: Recording is transcribed
-- **GIVEN** the interview started and `TRANSCRIBE_MODEL` is `openai/gpt-4o-mini-transcribe`
+- **GIVEN** the interview started and `TRANSCRIBE_MODEL` is `openai/whisper-large-v3-turbo`
 - **WHEN** the user submits a recording
-- **THEN** the system sends the audio to the OpenRouter speech-to-text endpoint with the model ID `openai/gpt-4o-mini-transcribe` and the language `en`
+- **THEN** the system sends the audio to the OpenRouter speech-to-text endpoint with the model ID `openai/whisper-large-v3-turbo` and the language `en`
 
 #### Scenario: No speech model control in the UI
 - **WHEN** the user opens the app
 - **THEN** the page shows no control to see or change the speech model or the language
-
-### Requirement: Technical key terms
-The system SHALL send the selected role and the selected technologies to the speech model as key terms, so that the model writes these names correctly.
-
-#### Scenario: Key terms follow the selection
-- **GIVEN** the user selected role "Data Engineer" and technologies "Apache Spark" and "dbt"
-- **WHEN** the user submits a recording
-- **THEN** the speech-to-text request contains the key terms "Data Engineer", "Apache Spark", and "dbt"
 
 ### Requirement: Dictated text is a draft
 The system SHALL put the dictated text into the chat box as a draft and SHALL NOT send it to the interviewer. The user SHALL be able to edit the draft and send it like a typed answer.
