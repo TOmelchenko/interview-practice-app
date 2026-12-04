@@ -1,6 +1,8 @@
 """OpenRouter chat-completion client (OpenAI-compatible API)."""
 
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 import openai
@@ -47,21 +49,11 @@ def _clean(message: str, api_key: str) -> str:
     return message.replace(api_key, "***")[:200]
 
 
-def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
-    """Send messages to OpenRouter and return the answer. Raise LLMError on any failure."""
-    api_key = config.get_api_key()
-    if not api_key:
-        raise LLMError(MISSING_KEY_MESSAGE)
-
-    client = _make_client(api_key)
-    start = time.perf_counter()
+@contextmanager
+def _openrouter_errors(api_key: str) -> Iterator[None]:
+    """Change any OpenRouter SDK error into an LLMError with a user-friendly message."""
     try:
-        response = client.chat.completions.create(
-            model=settings.model,
-            messages=messages,
-            temperature=settings.temperature,
-            max_tokens=settings.max_tokens,
-        )
+        yield
     except openai.AuthenticationError:
         raise LLMError("The OpenRouter API key is not valid. Check OPENROUTER_API_KEY in your .env file.") from None
     except openai.RateLimitError:
@@ -76,6 +68,23 @@ def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
         ) from None
     except openai.APIError as error:
         raise LLMError(f"OpenRouter request failed: {_clean(error.message, api_key)}") from None
+
+
+def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
+    """Send messages to OpenRouter and return the answer. Raise LLMError on any failure."""
+    api_key = config.get_api_key()
+    if not api_key:
+        raise LLMError(MISSING_KEY_MESSAGE)
+
+    client = _make_client(api_key)
+    start = time.perf_counter()
+    with _openrouter_errors(api_key):
+        response = client.chat.completions.create(
+            model=settings.model,
+            messages=messages,
+            temperature=settings.temperature,
+            max_tokens=settings.max_tokens,
+        )
     seconds = time.perf_counter() - start
 
     text = response.choices[0].message.content if response.choices else None
@@ -90,3 +99,23 @@ def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
             "total_tokens": response.usage.total_tokens,
         }
     return ChatResult(text=text, usage=usage, seconds=seconds)
+
+
+def get_transcript(audio: bytes) -> str:
+    """Send a WAV recording to the OpenRouter speech-to-text API and return the text.
+
+    The text can be empty (no speech found). Raise LLMError on any failure.
+    """
+    api_key = config.get_api_key()
+    if not api_key:
+        raise LLMError(MISSING_KEY_MESSAGE)
+
+    client = _make_client(api_key)
+    with _openrouter_errors(api_key):
+        response = client.audio.transcriptions.create(
+            model=config.TRANSCRIBE_MODEL,
+            file=("answer.wav", audio, "audio/wav"),
+            language=config.TRANSCRIBE_LANGUAGE,
+            response_format="json",
+        )
+    return (response.text or "").strip()

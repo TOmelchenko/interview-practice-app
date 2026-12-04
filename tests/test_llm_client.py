@@ -5,11 +5,12 @@ import openai
 import pytest
 
 from interview_app import config, llm_client
-from interview_app.llm_client import ChatSettings, LLMError, get_completion
+from interview_app.llm_client import ChatSettings, LLMError, get_completion, get_transcript
 
 KEY = "sk-or-secret-test-key"
 REQUEST = httpx2.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
 MESSAGES = [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}]
+AUDIO = b"RIFF fake wav bytes"
 
 
 def response(status):
@@ -33,6 +34,7 @@ class FakeOpenAI:
         self.create_kwargs = None
         self.result = FakeOpenAI.next_result
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+        self.audio = SimpleNamespace(transcriptions=SimpleNamespace(create=self._create))
         FakeOpenAI.last = self
 
     def _create(self, **kwargs):
@@ -113,3 +115,49 @@ def test_empty_answer_raises(fake, text):
     fake.next_result = fake_response(text=text)
     with pytest.raises(LLMError, match="empty"):
         get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
+
+
+# --- Speech to text ------------------------------------------------------------------
+
+
+def test_transcript_request_uses_dictation_settings(fake):
+    fake.next_result = SimpleNamespace(text=" A CTE is a named subquery. ")
+    assert get_transcript(AUDIO) == "A CTE is a named subquery."
+    client = fake.last
+    assert client.init_kwargs["base_url"] == "https://openrouter.ai/api/v1"
+    assert client.init_kwargs["api_key"] == KEY
+    assert client.create_kwargs["model"] == config.TRANSCRIBE_MODEL
+    assert client.create_kwargs["language"] == config.TRANSCRIBE_LANGUAGE
+    assert client.create_kwargs["response_format"] == "json"
+    assert client.create_kwargs["file"] == ("answer.wav", AUDIO, "audio/wav")
+
+
+@pytest.mark.parametrize("text", [None, "", "   "])
+def test_transcript_without_speech_is_empty_string(fake, text):
+    fake.next_result = SimpleNamespace(text=text)
+    assert get_transcript(AUDIO) == ""
+
+
+def test_transcript_missing_key_raises_without_request(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setattr(llm_client, "OpenAI", lambda **kw: pytest.fail("no client expected"))
+    with pytest.raises(LLMError, match="not set"):
+        get_transcript(AUDIO)
+
+
+@pytest.mark.parametrize(
+    "error, expected",
+    [
+        (openai.AuthenticationError("bad key " + KEY, response=response(401), body=None), "not valid"),
+        (openai.NotFoundError("no allowed endpoints, key " + KEY, response=response(404), body=None), "HTTP 404"),
+        (openai.RateLimitError("no credits", response=response(429), body=None), "rate limit"),
+        (openai.APITimeoutError(request=REQUEST), "did not answer"),
+        (openai.APIConnectionError(request=REQUEST), "Cannot connect"),
+    ],
+)
+def test_transcript_errors_map_to_llm_error_without_key(fake, error, expected):
+    fake.next_result = error
+    with pytest.raises(LLMError) as info:
+        get_transcript(AUDIO)
+    assert expected in str(info.value)
+    assert KEY not in str(info.value)

@@ -7,9 +7,9 @@
 
 ## 2. Speech-to-text request in the OpenRouter client
 
-- [ ] 2.1 Move the `except` chain of `get_completion` in `interview_app/llm_client.py` into one helper (context manager) with the same messages; verify `uv run pytest tests/test_llm_client.py` passes with no test change
-- [ ] 2.2 Add `get_transcript(audio: bytes) -> str` that calls `client.audio.transcriptions.create` with `TRANSCRIBE_MODEL`, file `("answer.wav", audio, "audio/wav")`, `TRANSCRIBE_LANGUAGE`, and `response_format="json"`; it uses the same client setup and error helper, raises `MISSING_KEY_MESSAGE` without a key, and returns the stripped text (empty string allowed)
-- [ ] 2.3 Write tests in `tests/test_llm_client.py` with the existing fake `OpenAI` class (add `audio.transcriptions.create`): the call gets the model, the language, `response_format="json"`, and the file name `answer.wav`; " text " comes back as "text"; 401, 404, 429, timeout, and connection errors give the existing friendly messages and never show the key; a missing key raises `MISSING_KEY_MESSAGE` and makes no call; verify `uv run pytest tests/test_llm_client.py` passes
+- [x] 2.1 Move the `except` chain of `get_completion` in `interview_app/llm_client.py` into one helper (context manager) with the same messages; verify `uv run pytest tests/test_llm_client.py` passes with no test change
+- [x] 2.2 Add `get_transcript(audio: bytes) -> str` that calls `client.audio.transcriptions.create` with `TRANSCRIBE_MODEL`, file `("answer.wav", audio, "audio/wav")`, `TRANSCRIBE_LANGUAGE`, and `response_format="json"`; it uses the same client setup and error helper, raises `MISSING_KEY_MESSAGE` without a key, and returns the stripped text (empty string allowed)
+- [x] 2.3 Write tests in `tests/test_llm_client.py` with the existing fake `OpenAI` class (add `audio.transcriptions.create`): the call gets the model, the language, `response_format="json"`, and the file name `answer.wav`; " text " comes back as "text"; 401, 404, 429, timeout, and connection errors give the existing friendly messages and never show the key; a missing key raises `MISSING_KEY_MESSAGE` and makes no call; verify `uv run pytest tests/test_llm_client.py` passes
 
 ## 3. Dictation rules
 
