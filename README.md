@@ -72,8 +72,8 @@ The app protects the conversation with 3 layers:
 
 | Value | Leak check (free) | Role check by `GUARD_MODEL` | Safe message | Extra cost for each message |
 |---|---|---|---|---|
-| `"full"` (default) | yes | yes | yes | 1 short guard model call |
-| `"leak_only"` | yes | no | yes | none |
+| `"full"` | yes | yes | yes | 1 short guard model call |
+| `"leak_only"` (current setting, saves tokens) | yes | no | yes | none |
 | `"off"` | no | no | no | none (for debugging only) |
 
 - The leak check blocks an answer that repeats a sentence of 8 or more words from the system prompt.

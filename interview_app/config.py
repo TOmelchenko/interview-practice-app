@@ -40,7 +40,7 @@ PROMPT_TECHNIQUE = "zero_shot"
 # "leak_only" - leak check + safe message, no guard model call (saves tokens)
 # "off"       - no output check (for debugging only)
 OUTPUT_CHECK_MODES = ("full", "leak_only", "off")
-OUTPUT_CHECK_MODE = "full"
+OUTPUT_CHECK_MODE = "leak_only"
 
 GUARD_MODEL = "openai/gpt-4o-mini"  # fast and cheap: runs on every answer
 GUARD_MAX_TOKENS = 100
