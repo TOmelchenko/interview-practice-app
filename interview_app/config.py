@@ -45,6 +45,14 @@ OUTPUT_CHECK_MODE = "leak_only"
 GUARD_MODEL = "openai/gpt-4o-mini"  # fast and cheap: runs on every answer
 GUARD_MAX_TOKENS = 100
 
+# --- Dictation (speech to text) ---------------------------------------------------
+
+# The only speech-to-text model on the account allow list. It does not take
+# hints for technical words (keyterms: HTTP 400; prompt: no effect).
+TRANSCRIBE_MODEL = "openai/whisper-large-v3-turbo"
+TRANSCRIBE_LANGUAGE = "en"  # ISO-639-1 code; the interview is in English
+MAX_DICTATION_SECONDS = 180  # longer recordings are rejected before the API call
+
 # --- Evaluation and live tests only ----------------------------------------------
 
 JUDGE_MODEL = "anthropic/claude-sonnet-5.5"  # stronger model for rating answers

@@ -2,8 +2,8 @@
 
 ## 1. Configuration
 
-- [ ] 1.1 Add a "Dictation" section to `interview_app/config.py` with `TRANSCRIBE_MODEL = "openai/whisper-large-v3-turbo"`, `TRANSCRIBE_LANGUAGE = "en"`, and `MAX_DICTATION_SECONDS = 180`, each with a short comment; verify the model ID is on the account allow list (OpenRouter settings)
-- [ ] 1.2 Extend `tests/test_config.py`: `TRANSCRIBE_MODEL` is a non-empty `provider/name` ID, `TRANSCRIBE_LANGUAGE` is a 2-letter code, `MAX_DICTATION_SECONDS` is a positive number; verify `uv run pytest tests/test_config.py` passes
+- [x] 1.1 Add a "Dictation" section to `interview_app/config.py` with `TRANSCRIBE_MODEL = "openai/whisper-large-v3-turbo"`, `TRANSCRIBE_LANGUAGE = "en"`, and `MAX_DICTATION_SECONDS = 180`, each with a short comment; verify the model ID is on the account allow list (OpenRouter settings)
+- [x] 1.2 Extend `tests/test_config.py`: `TRANSCRIBE_MODEL` is a non-empty `provider/name` ID, `TRANSCRIBE_LANGUAGE` is a 2-letter code, `MAX_DICTATION_SECONDS` is a positive number; verify `uv run pytest tests/test_config.py` passes
 
 ## 2. Speech-to-text request in the OpenRouter client
 

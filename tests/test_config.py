@@ -27,7 +27,7 @@ def test_temperature_in_range():
     assert 0.0 <= config.TEMPERATURE <= 1.5
 
 
-@pytest.mark.parametrize("name", ["MODEL", "GUARD_MODEL", "JUDGE_MODEL"])
+@pytest.mark.parametrize("name", ["MODEL", "GUARD_MODEL", "JUDGE_MODEL", "TRANSCRIBE_MODEL"])
 def test_model_ids_have_provider_and_name(name):
     assert MODEL_ID.match(getattr(config, name))
 
@@ -35,3 +35,8 @@ def test_model_ids_have_provider_and_name(name):
 def test_output_check_mode_is_valid():
     assert config.OUTPUT_CHECK_MODES == ("full", "leak_only", "off")
     assert config.OUTPUT_CHECK_MODE in config.OUTPUT_CHECK_MODES
+
+
+def test_dictation_settings_are_valid():
+    assert re.fullmatch(r"[a-z]{2}", config.TRANSCRIBE_LANGUAGE)
+    assert config.MAX_DICTATION_SECONDS > 0
