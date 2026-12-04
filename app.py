@@ -6,6 +6,9 @@ from interview_app import catalog, config, guard, llm_client, output_guard, prom
 from interview_app.llm_client import ChatSettings, LLMError
 
 st.set_page_config(page_title="Interview Practice", page_icon="🎯")
+# Streamlit has no setting to hide only "Record screen" from the menu.
+# The test ID comes from Streamlit 1.68; check it after an upgrade.
+st.html('<style>[data-testid="stMainMenuItem-recordScreencast"] { display: none; }</style>')
 
 # Each chat message is a dict:
 #   role:    "user" or "assistant"

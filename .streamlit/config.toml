@@ -1,4 +1,4 @@
 [client]
 # Hide the developer items (Rerun, Clear cache) from the menu.
-# Keep the viewer items (Print, Record screen).
+# Keep the viewer items (theme choice, Print). app.py hides Record screen.
 toolbarMode = "viewer"
