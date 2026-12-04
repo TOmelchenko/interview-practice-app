@@ -13,8 +13,8 @@
 
 ## 3. Dictation rules
 
-- [ ] 3.1 Create `interview_app/dictation.py` (no Streamlit import) with `NO_SPEECH_MESSAGE`, `TOO_LONG_MESSAGE`, `audio_seconds(audio)` (WAV header with the `wave` module, `None` for other data), `make_draft(audio, typed_text)`, and `long_draft_notice(text)` as described in design.md decision 4
-- [ ] 3.2 Write `tests/test_dictation.py` with WAV bytes made in the test by the `wave` module and a mocked `llm_client.get_transcript`: `audio_seconds` gives the right length and `None` for non-WAV bytes; a recording longer than `MAX_DICTATION_SECONDS` raises `LLMError` with the limit in minutes and makes no transcript call; an empty or whitespace transcript raises `NO_SPEECH_MESSAGE`; typed text "My answer:" plus transcript gives "My answer: …" with one space; empty typed text gives the transcript only; `long_draft_notice` is `None` at 2000 characters and names 2100 and 2000 at 2100 characters; an `LLMError` from the client passes through unchanged; verify `uv run pytest tests/test_dictation.py` passes
+- [x] 3.1 Create `interview_app/dictation.py` (no Streamlit import) with `NO_SPEECH_MESSAGE`, `TOO_LONG_MESSAGE`, `audio_seconds(audio)` (WAV header with the `wave` module, `None` for other data), `make_draft(audio, typed_text)`, and `long_draft_notice(text)` as described in design.md decision 4
+- [x] 3.2 Write `tests/test_dictation.py` with WAV bytes made in the test by the `wave` module and a mocked `llm_client.get_transcript`: `audio_seconds` gives the right length and `None` for non-WAV bytes; a recording longer than `MAX_DICTATION_SECONDS` raises `LLMError` with the limit in minutes and makes no transcript call; an empty or whitespace transcript raises `NO_SPEECH_MESSAGE`; typed text "My answer:" plus transcript gives "My answer: …" with one space; empty typed text gives the transcript only; `long_draft_notice` is `None` at 2000 characters and names 2100 and 2000 at 2100 characters; an `LLMError` from the client passes through unchanged; verify `uv run pytest tests/test_dictation.py` passes
 
 ## 4. Chat box with dictation in the UI
 
