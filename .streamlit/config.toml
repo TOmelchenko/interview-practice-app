@@ -1,0 +1,4 @@
+[client]
+# Hide the developer items (Rerun, Clear cache) from the menu.
+# Keep the viewer items (Print, Record screen).
+toolbarMode = "viewer"
