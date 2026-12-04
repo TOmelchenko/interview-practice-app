@@ -31,6 +31,31 @@ uv run streamlit run app.py
 
 The app opens in your browser at http://localhost:8501.
 
+## Dictation
+
+You can speak your answer instead of typing it:
+
+1. Click the microphone button in the chat box. The first time, the browser asks for microphone permission.
+2. Speak your answer.
+3. Click the check mark (**Submit recording**). To stop without a result, click **Cancel recording**.
+4. The app changes your speech to text and puts the text in the chat box. It does not send the text.
+5. Read the text, fix wrong words, and press Enter.
+
+The speech model often writes technical names wrong (for example "TBT" for "dbt" or "Ginger" for "Jinja"). Always check the text before you send it. If you typed some text before the recording, the app keeps it and adds the dictated text after it. The sent text goes through the same guardrails as a typed answer.
+
+- The app sends your voice to OpenRouter, and OpenRouter sends it to the speech model provider. The app does not store the audio or the text.
+- A recording costs about $0.0002 for each minute of audio.
+- A recording can be 3 minutes or shorter. The app rejects a longer recording before it calls OpenRouter. The input limit of 2000 characters is about 2–2.5 minutes of speech.
+- The browser allows the microphone only on `localhost` and on HTTPS pages.
+
+Settings in `interview_app/config.py` (the app does not show them):
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `TRANSCRIBE_MODEL` | `"openai/whisper-large-v3-turbo"` | The OpenRouter speech-to-text model. It must be on the model allow list of your OpenRouter account. If it is not, the app shows "OpenRouter returned an error (HTTP 404)". |
+| `TRANSCRIBE_LANGUAGE` | `"en"` | The language of the text (ISO-639-1 code). |
+| `MAX_DICTATION_SECONDS` | `180` | The maximum recording length. |
+
 ## Prompt techniques
 
 The interviewer can use 5 system prompt techniques. The app uses one of them at a time.

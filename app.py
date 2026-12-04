@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from interview_app import catalog, config, guard, llm_client, output_guard, prompts
+from interview_app import catalog, config, dictation, guard, llm_client, output_guard, prompts
 from interview_app.llm_client import ChatSettings, LLMError
 
 st.set_page_config(page_title="Interview Practice", page_icon="🎯")
@@ -26,11 +26,15 @@ def init_state() -> None:
     st.session_state.setdefault("messages", [])
     st.session_state.setdefault("interview_started", False)
     st.session_state.setdefault("selection_key", None)
+    st.session_state.setdefault("dictation_draft", None)  # text for the chat box on the next run
+    st.session_state.setdefault("dictation_notice", None)  # warning shown once above the chat box
 
 
 def reset_interview() -> None:
     st.session_state.messages = []
     st.session_state.interview_started = False
+    st.session_state.dictation_draft = None
+    st.session_state.dictation_notice = None
 
 
 def on_role_change() -> None:
@@ -97,6 +101,20 @@ def handle_user_message(text: str, role: str, technologies: list[str], level: st
     st.rerun()
 
 
+def handle_dictation(audio: bytes, typed_text: str) -> None:
+    """Put the transcript into the chat box as a draft. The user checks it and sends it with Enter."""
+    with st.spinner("The app changes your speech to text..."):
+        try:
+            draft = dictation.make_draft(audio, typed_text)
+            notice = dictation.long_draft_notice(draft)
+        except LLMError as error:
+            draft, notice = typed_text, str(error)  # keep the typed text
+    # A widget value can change only before the widget is created, so the draft waits for the rerun.
+    st.session_state.dictation_draft = draft
+    st.session_state.dictation_notice = notice
+    st.rerun()
+
+
 init_state()
 
 # --- Sidebar: interview context only (model, temperature, and technique are in config.py) ---
@@ -160,6 +178,18 @@ for msg in st.session_state.messages:
         render(msg)
 
 if st.session_state.interview_started:
-    text = st.chat_input("Type your answer, or ask about a data topic", key="chat")
-    if text is not None:
-        handle_user_message(text, role, technologies, level)
+    if st.session_state.dictation_draft:
+        st.session_state.chat = st.session_state.dictation_draft
+    st.session_state.dictation_draft = None
+    if st.session_state.dictation_notice:
+        st.warning(st.session_state.dictation_notice)
+        st.session_state.dictation_notice = None
+
+    value = st.chat_input(
+        "Type or dictate your answer, or ask about a data topic", key="chat", accept_audio=True
+    )
+    if value is not None:
+        if value.audio is not None:
+            handle_dictation(value.audio.getvalue(), value.text)
+        else:
+            handle_user_message(value.text, role, technologies, level)

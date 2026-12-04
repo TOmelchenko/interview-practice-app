@@ -309,6 +309,62 @@ def test_level_change_clears_chat(llm, guard):
     assert chat_texts(at) == []
 
 
+# --- Dictation --------------------------------------------------------------------------
+# AppTest cannot submit audio. These tests cover the draft handover; tests/test_dictation.py
+# covers the recording rules, and the full flow is checked by hand in the browser.
+
+DRAFT = "A CTE is a named subquery"
+
+
+def test_no_chat_box_and_no_microphone_before_start(llm, guard):
+    at = select(new_app())
+    assert len(at.chat_input) == 0
+
+
+def test_chat_box_accepts_audio_after_start(llm, guard):
+    chat = started_app().chat_input(key="chat")
+    assert chat.proto.accept_audio
+    assert "dictate" in chat.placeholder
+
+
+def test_dictation_draft_goes_into_chat_box_and_is_not_sent(llm, guard):
+    at = started_app()
+    calls_before = len(llm.calls)
+    at.session_state["dictation_draft"] = DRAFT
+    at.run()
+    assert at.chat_input(key="chat").value == DRAFT
+    assert chat_texts(at) == [FIRST_QUESTION]
+    assert len(llm.calls) == calls_before
+    assert at.session_state["dictation_draft"] is None
+
+
+def test_sent_draft_is_handled_like_typed_answer(llm, guard):
+    at = started_app()
+    at.session_state["dictation_draft"] = DRAFT
+    at.run()
+    send(at, DRAFT + ", for example WITH totals AS (...)")
+    assert chat_texts(at) == [FIRST_QUESTION, DRAFT + ", for example WITH totals AS (...)", FEEDBACK]
+
+
+def test_dictation_notice_shows_once(llm, guard):
+    at = started_app()
+    at.session_state["dictation_notice"] = "The app did not find speech in the recording."
+    at.run()
+    assert [w.value for w in at.warning] == ["The app did not find speech in the recording."]
+    at.run()
+    assert len(at.warning) == 0
+    assert chat_texts(at) == [FIRST_QUESTION]
+
+
+def test_new_interview_removes_pending_draft(llm, guard):
+    at = started_app()
+    at.session_state["dictation_draft"] = DRAFT
+    at.session_state["dictation_notice"] = "notice"
+    at.button(key="reset").click().run()
+    assert at.session_state["dictation_draft"] is None
+    assert at.session_state["dictation_notice"] is None
+
+
 def test_html_is_shown_as_plain_text(llm, guard):
     at = send(started_app(), "<script>alert(1)</script>")
     user_markdown = [m for msg in at.chat_message for m in msg.markdown if "<script>" in m.value]
