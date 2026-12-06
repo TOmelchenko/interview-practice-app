@@ -53,6 +53,14 @@ TRANSCRIBE_MODEL = "openai/whisper-large-v3-turbo"
 TRANSCRIBE_LANGUAGE = "en"  # ISO-639-1 code; the interview is in English
 MAX_DICTATION_SECONDS = 180  # longer recordings are rejected before the API call
 
+# --- Price list (OpenRouter models endpoint) ---------------------------------------
+
+# "output_modalities=all" also lists the speech-to-text models. No API key, no credits.
+PRICES_URL = f"{OPENROUTER_BASE_URL}/models?output_modalities=all"
+PRICE_CACHE_SECONDS = 3600  # the app gets the price list at most once in this time
+PRICE_RETRY_SECONDS = 60  # wait after a failed price list request
+PRICES_TIMEOUT_SECONDS = 10
+
 # --- Evaluation and live tests only ----------------------------------------------
 
 JUDGE_MODEL = "anthropic/claude-sonnet-5.5"  # stronger model for rating answers

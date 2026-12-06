@@ -40,3 +40,11 @@ def test_output_check_mode_is_valid():
 def test_dictation_settings_are_valid():
     assert re.fullmatch(r"[a-z]{2}", config.TRANSCRIBE_LANGUAGE)
     assert config.MAX_DICTATION_SECONDS > 0
+
+
+def test_price_list_settings_are_valid():
+    assert config.PRICES_URL.startswith(config.OPENROUTER_BASE_URL)
+    assert "output_modalities=all" in config.PRICES_URL
+    assert config.PRICE_CACHE_SECONDS > 0
+    assert 0 < config.PRICE_RETRY_SECONDS < config.PRICE_CACHE_SECONDS
+    assert config.PRICES_TIMEOUT_SECONDS > 0
