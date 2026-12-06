@@ -69,6 +69,52 @@ Settings in `interview_app/config.py` (the app does not show them):
 | `TRANSCRIBE_LANGUAGE` | `"en"` | The language of the text (ISO-639-1 code). |
 | `MAX_DICTATION_SECONDS` | `180` | The maximum recording length. |
 
+## Price
+
+The app shows the price of each OpenRouter request in US dollars:
+
+- Below each interviewer answer, a small gray line shows the price of the answer and its token counts, for example `Price: $0.000270 · 1,000 input + 200 output tokens`. When `OUTPUT_CHECK_MODE = "full"`, the line also shows the price of the guard model check.
+- The sidebar shows the price of the current interview: the total, and one line each for answers, output checks, and dictation. "New interview" and a change of the role, technologies, or level set the total to zero.
+
+How the app calculates the price:
+
+1. The app gets the current prices from the OpenRouter models endpoint (`GET /api/v1/models?output_modalities=all`). Without `output_modalities=all`, the list does not contain the speech-to-text model. This request needs no API key and costs no credits.
+2. The app keeps the price list in memory for 1 hour. If the request fails, the app keeps the old list and tries again after 60 seconds.
+3. For an answer or a guard check, the price is: (input tokens − cached input tokens) × input price + cached input tokens × cached input price + output tokens × output price. The token counts come from the OpenRouter reply.
+4. For a recording, the price is: length in seconds × price for each second.
+
+OpenAI stores (caches) the start of a prompt that has 1,024 tokens or more, with no request option. For `gpt-4o-mini`, a cached input token costs half of the input price. The interview history becomes longer than 1,024 tokens after a few answers, so the app must count the cached tokens. Without them, the price is too high.
+
+Prices on 2026-12-06:
+
+| Model | Input token | Cached input token | Output token | Audio second |
+|---|---|---|---|---|
+| `openai/gpt-4o-mini` (interview and guard model) | $0.00000015 | $0.000000075 | $0.0000006 | – |
+| `openai/whisper-large-v3-turbo` (dictation) | – | – | – | $0.00000333 |
+
+Typical prices (real requests on 2026-12-06, `zero_shot` technique):
+
+- The first question: $0.000086 (481 input + 23 output tokens).
+- The first answer with feedback: $0.000202 (668 input + 169 output tokens). Later answers cost more, because the history becomes longer.
+- A recording of 1 minute: $0.0002.
+
+If the app cannot get the price list, or the list has no valid price for a model, the line shows `Price: not available` and the token counts. The interview continues. The sidebar shows the number of requests that have no price.
+
+Settings in `interview_app/config.py` (the app does not show them):
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `PRICES_URL` | `f"{OPENROUTER_BASE_URL}/models?output_modalities=all"` | The address of the price list. |
+| `PRICE_CACHE_SECONDS` | `3600` | The time the app keeps the price list in memory. |
+| `PRICE_RETRY_SECONDS` | `60` | The wait time after a failed price list request. |
+| `PRICES_TIMEOUT_SECONDS` | `10` | The maximum wait for the price list. |
+
+Limits:
+
+- The price uses only the input, cached input, and output prices (and the price for each second for dictation). Some models have other price parts, for example a fixed price for each request or higher prices for prompts of 272,000 tokens or more. The app models do not use them. After a change of a model, run the live price test (`uv run pytest -m live tests/live/test_pricing_live.py`).
+- The price contains only the requests that give a result. OpenRouter can charge a few failed requests, for example an empty answer or a guard reply that is not valid JSON. The OpenRouter activity page shows the exact bill.
+- The evaluation command and the tests do not show prices.
+
 ## Prompt techniques
 
 The interviewer can use 5 system prompt techniques. The app uses one of them at a time.

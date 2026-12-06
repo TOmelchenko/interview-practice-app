@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from interview_app import catalog, config, dictation, guard, llm_client, output_guard, prompts
+from interview_app import catalog, config, dictation, guard, llm_client, output_guard, pricing, prompts
 from interview_app.llm_client import ChatSettings, LLMError
 
 st.set_page_config(page_title="Interview Practice", page_icon="🎯")
@@ -16,10 +16,13 @@ st.html('<style>[data-testid="stMainMenuItem-recordScreencast"] { display: none;
 #   show:    shown in the chat
 #   send:    sent to the LLM as history
 #   kind:    "text", "warning", or "error"
+#   charges: prices of the requests behind an answer (pricing.Charge list; empty for other messages)
 
 
-def message(role: str, content: str, show: bool = True, send: bool = True, kind: str = "text") -> dict:
-    return {"role": role, "content": content, "show": show, "send": send, "kind": kind}
+def message(
+    role: str, content: str, show: bool = True, send: bool = True, kind: str = "text", charges: list | None = None
+) -> dict:
+    return {"role": role, "content": content, "show": show, "send": send, "kind": kind, "charges": charges or []}
 
 
 def init_state() -> None:
@@ -28,6 +31,7 @@ def init_state() -> None:
     st.session_state.setdefault("selection_key", None)
     st.session_state.setdefault("dictation_draft", None)  # text for the chat box on the next run
     st.session_state.setdefault("dictation_notice", None)  # warning shown once above the chat box
+    st.session_state.setdefault("charges", [])  # prices of all requests of the current interview
 
 
 def reset_interview() -> None:
@@ -35,6 +39,7 @@ def reset_interview() -> None:
     st.session_state.interview_started = False
     st.session_state.dictation_draft = None
     st.session_state.dictation_notice = None
+    st.session_state.charges = []
 
 
 def on_role_change() -> None:
@@ -49,20 +54,27 @@ def render(msg: dict) -> None:
             st.error(msg["content"])
         else:
             st.markdown(msg["content"])  # Streamlit escapes HTML here by default
+        if msg["charges"]:
+            st.caption(pricing.answer_caption(msg["charges"]))
 
 
-def ask_llm(role: str, technologies: list[str], level: str, user_text: str | None) -> str:
-    """Send the conversation to the LLM and return the text to show. Raise LLMError on failure."""
+def ask_llm(
+    role: str, technologies: list[str], level: str, user_text: str | None
+) -> tuple[str, list[pricing.Charge]]:
+    """Send the conversation to the LLM. Return the text to show and the request prices. Raise LLMError on failure."""
     history = [m for m in st.session_state.messages if m["send"]]
     messages = prompts.build_messages(
         config.PROMPT_TECHNIQUE, role, technologies, level, history, user_text
     )
     result = llm_client.get_completion(messages, ChatSettings(config.MODEL, config.TEMPERATURE))
+    charges = [pricing.chat_charge(pricing.ANSWER, config.MODEL, result.usage)]
     answer = prompts.strip_analysis(result.text)
     if not answer:
         raise LLMError("The model returned an empty answer. Please try again.")
     check = output_guard.check_answer(answer, messages[0]["content"], role, technologies)
-    return answer if check.ok else output_guard.SAFE_MESSAGE
+    if check.guard_usage:
+        charges.append(pricing.chat_charge(pricing.CHECK, config.GUARD_MODEL, check.guard_usage))
+    return (answer if check.ok else output_guard.SAFE_MESSAGE), charges
 
 
 def start_interview(role: str, technologies: list[str], level: str) -> None:
@@ -70,12 +82,13 @@ def start_interview(role: str, technologies: list[str], level: str) -> None:
     st.session_state.messages = [start]
     with st.spinner("The interviewer prepares the first question..."):
         try:
-            answer = ask_llm(role, technologies, level, None)
+            answer, charges = ask_llm(role, technologies, level, None)
         except LLMError as error:
             st.session_state.messages = []
             st.error(str(error))
             return
-    st.session_state.messages.append(message("assistant", answer))
+    st.session_state.messages.append(message("assistant", answer, charges=charges))
+    st.session_state.charges += charges
     st.session_state.interview_started = True
     st.rerun()
 
@@ -92,12 +105,15 @@ def handle_user_message(text: str, role: str, technologies: list[str], level: st
         with st.chat_message("assistant"):
             with st.spinner("The interviewer is thinking..."):
                 try:
-                    reply = message("assistant", ask_llm(role, technologies, level, text))
+                    answer, charges = ask_llm(role, technologies, level, text)
                 except LLMError as error:
                     user_msg["send"] = False
                     reply = message("assistant", str(error), send=False, kind="error")
+                else:
+                    reply = message("assistant", answer, charges=charges)
 
     st.session_state.messages += [user_msg, reply]
+    st.session_state.charges += reply["charges"]
     st.rerun()
 
 
@@ -107,8 +123,12 @@ def handle_dictation(audio: bytes, typed_text: str) -> None:
         try:
             draft = dictation.make_draft(audio, typed_text)
             notice = dictation.long_draft_notice(draft)
+            charged = True
         except LLMError as error:
             draft, notice = typed_text, str(error)  # keep the typed text
+            charged = isinstance(error, dictation.NoSpeechError)  # OpenRouter charges a recording with no speech
+        if charged:
+            st.session_state.charges.append(pricing.dictation_charge(dictation.audio_seconds(audio)))
     # A widget value can change only before the widget is created, so the draft waits for the rerun.
     st.session_state.dictation_draft = draft
     st.session_state.dictation_notice = notice
@@ -150,6 +170,19 @@ if st.session_state.selection_key != selection_key:
     if st.session_state.selection_key is not None:
         reset_interview()
     st.session_state.selection_key = selection_key
+
+# --- Sidebar: interview price (after the reset above, so a new selection shows no old price) ---
+
+if st.session_state.charges:
+    with st.sidebar:
+        st.divider()
+        st.metric(
+            "Interview price",
+            pricing.format_usd(pricing.total_usd(st.session_state.charges)),
+            help="Calculated from the OpenRouter price list, in US dollars.",
+        )
+        for line in pricing.total_lines(st.session_state.charges):
+            st.caption(line)
 
 # --- Main area ---
 
