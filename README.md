@@ -31,6 +31,18 @@ uv run streamlit run app.py
 
 The app opens in your browser at http://localhost:8501.
 
+## Model choice
+
+The app uses `openai/gpt-4o-mini` (`MODEL` in `interview_app/config.py`). The task list recommends `openai/gpt-6-luna`, `anthropic/claude-sonnet-5.5`, or `openai/gpt-6.1-sol`. The app does not use them, because they ignore the `temperature` setting.
+
+- The OpenRouter model data lists no `temperature` setting for these 3 models (0 of 17 provider endpoints, checked on 2026-12-06). Both `gpt-4o-mini` endpoints list it.
+- OpenRouter sends an unknown setting to the provider, and the provider ignores it. The request does not fail.
+- A test sent the same start request to `gpt-6-luna` 3 times at temperature 0, with `reasoning_effort="none"`. The replies asked 2 different questions. At temperature 0, a model that supports temperature gives the same reply each time, so the setting had no effect.
+- This project uses temperature. The evaluation runs at 0.7. The live tests run at 0, so their results are more stable. [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md) compares temperature 0 and 0.7.
+- `gpt-4o-mini` passed the format check in all answer cases of the evaluation (7 of 7 for each technique).
+
+A change of the model is 1 line in `config.py`. A test with `gpt-6-luna` gave correct replies in the app format. With `reasoning_effort="none"`, a `gpt-6-luna` request costs about 30% less than a `gpt-4o-mini` request.
+
 ## Dictation
 
 You can speak your answer instead of typing it:
