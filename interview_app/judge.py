@@ -3,7 +3,9 @@
 - judge_on_role: runtime guard model (guardrails layer 3), GUARD_MODEL.
 - judge_refusal, judge_usefulness: evaluation and live tests only, JUDGE_MODEL.
 
-All judges run at temperature 0 and must reply with JSON.
+All judges send temperature 0 and must reply with JSON. GUARD_MODEL (gpt-4o-mini) uses it.
+JUDGE_MODEL (claude-sonnet-5.5) ignores it: OpenRouter lists no temperature setting for that model,
+so its verdicts and ratings can change from run to run.
 """
 
 import json
