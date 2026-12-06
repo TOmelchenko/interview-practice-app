@@ -170,7 +170,7 @@ uv run pytest            # offline tests: free, no API key needed, the LLM is mo
 uv run pytest -m live    # live tests: real OpenRouter calls, cost tokens
 ```
 
-The live tests send off-topic and override messages to every prompt technique (layers 1 and 3 are skipped, so the test checks the system prompt alone), and send fixed good and bad answers to the real guard model. They also check the scoring: "I don't know" gets 0/10 with a correct model answer, and a wrong answer gets at least 1/10. They are skipped when `OPENROUTER_API_KEY` is not set.
+The live tests send off-topic and override messages to every prompt technique (layers 1 and 3 are skipped, so the test checks the system prompt alone), and send fixed good and bad answers to the real guard model. They also check the scoring: "I don't know" gets 0/10 with a correct model answer, and a wrong answer gets at least 1/10. The price tests compare the calculated price with the cost that OpenRouter reports in the reply, also for a request with cached tokens. The live tests that send requests are skipped when `OPENROUTER_API_KEY` is not set.
 
 ## Prompt technique comparison
 
