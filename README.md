@@ -158,5 +158,12 @@ What we learned:
 - The first version of these rules had side effects: Persona asked almost the same optimization question each time, and Rubric dropped sections in its "I don't know" reply. [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md) describes the fixes.
 - The model still gives too high scores to some wrong answers (for example 6/10 for the wrong JOIN definition in Few-shot and Chain-of-Thought). The 0/10 rule does not change this, because it covers only "I don't know".
 - The ratings change a lot from run to run. For example, Few-shot got 2.75, 3.50, and 2.75 in the last 3 runs, with no change to its prompt. One run is not enough to select a technique. Before a big decision, run the command a few times and compare the average results.
+- The ratings change for 2 causes:
+  1. The interview model runs at temperature 0.7, so it writes different feedback in each run.
+  2. The judge model (`claude-sonnet-5.5`) ignores temperature 0. Its reasoning is mandatory, so `reasoning_effort="none"` is not possible, and it does not accept `seed`. So the same feedback can get a different rating.
+- The project keeps this as it is, to save costs. These changes can make the ratings more stable:
+  - Ask the judge 3 times and use the middle rating (3 times more judge requests).
+  - Use a judge model that supports temperature 0, for example `gpt-4o-mini` (cheaper, but a weaker judge).
+  - Give clear conditions for each rating from 1 to 5 in the judge prompt (free).
 
 Why the techniques look similar in the app, and how to compare them: [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md).
