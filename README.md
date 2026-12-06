@@ -118,6 +118,8 @@ The live tests send off-topic and override messages to every prompt technique (l
 
 Command: `uv run python -m interview_app.evaluation` (12 cases × 5 techniques, interview model `openai/gpt-4o-mini` at temperature 0.7, judge model `anthropic/claude-sonnet-5.5`). Full report with all responses: [`eval_results/20261202-194929.md`](eval_results/20261202-194929.md).
 
+> **Note:** The app now uses `openai/gpt-6-luna` (`MODEL` in `interview_app/config.py`). The results below come from `openai/gpt-4o-mini`. Run the command again to get results for the new model. `gpt-6-luna` is a reasoning model, so it ignores `TEMPERATURE`.
+
 Earlier reports:
 
 - [`eval_results/20261202-191830.md`](eval_results/20261202-191830.md): first version of the direct Persona and Rubric rules.

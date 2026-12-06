@@ -31,9 +31,9 @@ The system SHALL read the OpenRouter API key from the `OPENROUTER_API_KEY` envir
 The system SHALL use one OpenRouter model ID, set by `MODEL` in the application configuration, for every interview request. Only a developer SHALL change it, in the configuration file. The UI SHALL NOT show a model control.
 
 #### Scenario: Configured model is sent
-- **GIVEN** `MODEL` in the configuration is `openai/gpt-4o-mini`
+- **GIVEN** `MODEL` in the configuration is `openai/gpt-6-luna`
 - **WHEN** the system sends an interview request
-- **THEN** the request uses the model ID `openai/gpt-4o-mini`
+- **THEN** the request uses the model ID `openai/gpt-6-luna`
 
 #### Scenario: No model control in the UI
 - **WHEN** the user opens the app

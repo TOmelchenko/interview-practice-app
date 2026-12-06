@@ -4,6 +4,8 @@ When you change `PROMPT_TECHNIQUE` in `interview_app/config.py`, the app works w
 
 The tests on this page used `openai/gpt-4o-mini` (2026-12-02).
 
+> **Note:** The app now uses `openai/gpt-6-luna`. This reasoning model ignores `TEMPERATURE`, so the temperature 0 advice on this page works only with a model that supports temperature, such as `gpt-4o-mini`.
+
 ## What the technique changes
 
 The app makes 2 kinds of requests. Both use the same system prompt (the hidden instruction text that the app sends before the chat):
