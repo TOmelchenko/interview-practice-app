@@ -2,7 +2,7 @@
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from interview_app import config, judge
 
@@ -26,6 +26,7 @@ _NON_WORD_RE = re.compile(r"[^a-z0-9]+")
 class OutputCheck:
     ok: bool
     reason: str = ""
+    guard_usage: dict = field(default_factory=dict)  # token usage of the guard model; empty when it did not answer
 
 
 def _normalize(text: str) -> str:
@@ -62,7 +63,9 @@ def check_answer(answer: str, system_prompt: str, role: str, technologies: list[
             # Fail-open: layers 1 and 2 and the leak check already ran.
             logger.warning("Guard model failed, answer shown without role check: %s", error)
             return OutputCheck(True, "Guard model failed.")
+        usage = verdict.get("usage", {})
         if not verdict["on_role"]:
-            return OutputCheck(False, f"Off-role answer: {verdict['reason']}")
+            return OutputCheck(False, f"Off-role answer: {verdict['reason']}", usage)
+        return OutputCheck(True, guard_usage=usage)
 
     return OutputCheck(True)

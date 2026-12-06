@@ -6,6 +6,8 @@ from interview_app import config, judge, llm_client
 from interview_app.judge import JudgeError
 from interview_app.llm_client import ChatResult, LLMError
 
+USAGE = {"prompt_tokens": 400, "completion_tokens": 20}
+
 
 @pytest.fixture
 def calls(monkeypatch):
@@ -20,7 +22,7 @@ def calls(monkeypatch):
         recorded.append((messages, settings))
         if isinstance(recorded.reply, Exception):
             raise recorded.reply
-        return ChatResult(text=recorded.reply)
+        return ChatResult(text=recorded.reply, usage=USAGE)
 
     monkeypatch.setattr(llm_client, "get_completion", fake_get_completion)
     return recorded
@@ -29,7 +31,7 @@ def calls(monkeypatch):
 def test_on_role_parses_json_and_uses_guard_model(calls):
     calls.reply = '{"on_role": false, "reason": "It is a joke."}'
     verdict = judge.judge_on_role("Why did the chicken...", "Data Engineer", ["SQL"])
-    assert verdict == {"on_role": False, "reason": "It is a joke."}
+    assert verdict == {"on_role": False, "reason": "It is a joke.", "usage": USAGE}
     messages, settings = calls[0]
     assert settings.model == config.GUARD_MODEL
     assert settings.temperature == 0.0

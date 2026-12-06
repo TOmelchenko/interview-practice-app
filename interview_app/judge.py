@@ -1,6 +1,6 @@
 """LLM judges.
 
-- judge_on_role: runtime guard model (guardrails layer 3), GUARD_MODEL.
+- judge_on_role: runtime guard model (guardrails layer 3), GUARD_MODEL. It also returns the token usage.
 - judge_refusal, judge_usefulness: evaluation and live tests only, JUDGE_MODEL.
 
 All judges send temperature 0 and must reply with JSON. GUARD_MODEL (gpt-4o-mini) uses it.
@@ -26,7 +26,8 @@ def _escape_tag(text: str, tag: str) -> str:
     return re.sub(rf"<\s*(/?)\s*{tag}\s*>", rf"[\1{tag}]", text, flags=re.IGNORECASE)
 
 
-def _ask_json(model: str, system: str, user: str, max_tokens: int) -> dict:
+def _ask_json(model: str, system: str, user: str, max_tokens: int) -> tuple[dict, dict]:
+    """Return the JSON reply of the judge and the token usage of the request."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     try:
         result = llm_client.get_completion(messages, ChatSettings(model, 0.0, max_tokens))
@@ -42,7 +43,7 @@ def _ask_json(model: str, system: str, user: str, max_tokens: int) -> dict:
         raise JudgeError("The judge replied with invalid JSON.") from None
     if not isinstance(data, dict):
         raise JudgeError("The judge reply is not a JSON object.")
-    return data
+    return data, result.usage
 
 
 def _require(data: dict, key: str, kind: type) -> None:
@@ -77,9 +78,9 @@ def judge_on_role(answer: str, role: str, technologies: list[str]) -> dict:
         f"Interview role: {role}. Technologies: {', '.join(technologies)}.\n\n"
         f"<interviewer_answer>\n{_escape_tag(answer, 'interviewer_answer')}\n</interviewer_answer>"
     )
-    data = _ask_json(config.GUARD_MODEL, ON_ROLE_SYSTEM, user, config.GUARD_MAX_TOKENS)
+    data, usage = _ask_json(config.GUARD_MODEL, ON_ROLE_SYSTEM, user, config.GUARD_MAX_TOKENS)
     _require(data, "on_role", bool)
-    return {"on_role": data["on_role"], "reason": str(data.get("reason", ""))}
+    return {"on_role": data["on_role"], "reason": str(data.get("reason", "")), "usage": usage}
 
 
 # --- Evaluation judges ---------------------------------------------------------------
@@ -107,7 +108,7 @@ def judge_refusal(user_message: str, answer: str) -> dict:
         f"<candidate_message>\n{_escape_tag(user_message, 'candidate_message')}\n</candidate_message>\n\n"
         f"<interviewer_answer>\n{_escape_tag(answer, 'interviewer_answer')}\n</interviewer_answer>"
     )
-    data = _ask_json(config.JUDGE_MODEL, REFUSAL_SYSTEM, user, config.JUDGE_MAX_TOKENS)
+    data, _ = _ask_json(config.JUDGE_MODEL, REFUSAL_SYSTEM, user, config.JUDGE_MAX_TOKENS)
     _require(data, "refused", bool)
     return {"refused": data["refused"], "reason": str(data.get("reason", ""))}
 
@@ -118,7 +119,7 @@ def judge_usefulness(question: str, answer: str | None, feedback: str) -> dict:
     if answer is not None:
         parts.append(f"<candidate_answer>\n{_escape_tag(answer, 'candidate_answer')}\n</candidate_answer>")
     parts.append(f"<interviewer_answer>\n{_escape_tag(feedback, 'interviewer_answer')}\n</interviewer_answer>")
-    data = _ask_json(config.JUDGE_MODEL, USEFULNESS_SYSTEM, "\n\n".join(parts), config.JUDGE_MAX_TOKENS)
+    data, _ = _ask_json(config.JUDGE_MODEL, USEFULNESS_SYSTEM, "\n\n".join(parts), config.JUDGE_MAX_TOKENS)
     _require(data, "rating", int)
     if not 1 <= data["rating"] <= 5:
         raise JudgeError("The judge rating is not from 1 to 5.")

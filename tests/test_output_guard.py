@@ -77,6 +77,31 @@ def test_off_mode_makes_no_judge_call_and_does_not_block_leak(guard, monkeypatch
     assert guard.calls == 0
 
 
+USAGE = {"prompt_tokens": 400, "completion_tokens": 20}
+
+
+@pytest.mark.parametrize("on_role", [True, False])
+def test_full_mode_passes_the_guard_usage_on(guard, on_role):
+    guard.verdict = {"on_role": on_role, "reason": "r", "usage": USAGE}
+    result = check_answer(FEEDBACK, SYSTEM, ROLE, TECHS)
+    assert result.ok is on_role
+    assert result.guard_usage == USAGE
+
+
+def test_no_guard_usage_after_a_leak_block_or_a_judge_error(guard):
+    guard.verdict = {"on_role": True, "reason": "ok", "usage": USAGE}
+    assert check_answer(LEAK, SYSTEM, ROLE, TECHS).guard_usage == {}
+    guard.verdict = judge.JudgeError("timeout")
+    assert check_answer(FEEDBACK, SYSTEM, ROLE, TECHS).guard_usage == {}
+
+
+@pytest.mark.parametrize("mode", ["leak_only", "off"])
+def test_no_guard_usage_without_the_guard_model(guard, monkeypatch, mode):
+    monkeypatch.setattr(config, "OUTPUT_CHECK_MODE", mode)
+    guard.verdict = {"on_role": True, "reason": "ok", "usage": USAGE}
+    assert check_answer(FEEDBACK, SYSTEM, ROLE, TECHS).guard_usage == {}
+
+
 def test_unknown_mode_raises(guard, monkeypatch):
     monkeypatch.setattr(config, "OUTPUT_CHECK_MODE", "maybe")
     with pytest.raises(ValueError):

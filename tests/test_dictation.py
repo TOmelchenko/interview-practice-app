@@ -6,7 +6,13 @@ import wave
 import pytest
 
 from interview_app import config, llm_client
-from interview_app.dictation import NO_SPEECH_MESSAGE, audio_seconds, long_draft_notice, make_draft
+from interview_app.dictation import (
+    NO_SPEECH_MESSAGE,
+    NoSpeechError,
+    audio_seconds,
+    long_draft_notice,
+    make_draft,
+)
 from interview_app.llm_client import LLMError
 
 RATE = 16000
@@ -84,6 +90,25 @@ def test_no_speech_raises(transcript):
     with pytest.raises(LLMError) as info:
         make_draft(wav_bytes(1), "My answer:")
     assert str(info.value) == NO_SPEECH_MESSAGE
+
+
+def test_no_speech_raises_its_own_error_type(transcript):
+    transcript.result = ""  # get_transcript strips the text, so whitespace also arrives as ""
+    with pytest.raises(NoSpeechError):
+        make_draft(wav_bytes(1), "")
+    assert issubclass(NoSpeechError, LLMError)
+
+
+def test_other_errors_are_not_no_speech(transcript, monkeypatch):
+    monkeypatch.setattr(config, "MAX_DICTATION_SECONDS", 1)
+    with pytest.raises(LLMError) as info:
+        make_draft(wav_bytes(2), "")
+    assert not isinstance(info.value, NoSpeechError)
+
+    transcript.result = LLMError("The OpenRouter API key is not valid.")
+    with pytest.raises(LLMError) as info:
+        make_draft(wav_bytes(1), "")
+    assert not isinstance(info.value, NoSpeechError)
 
 
 def test_client_error_passes_through(transcript):

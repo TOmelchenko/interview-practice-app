@@ -13,6 +13,10 @@ NO_SPEECH_MESSAGE = (
 TOO_LONG_MESSAGE = "Your recording is longer than {minutes} minutes. Record a shorter answer, or type it."
 
 
+class NoSpeechError(LLMError):
+    """The speech model returned no text. OpenRouter still charges the request."""
+
+
 def audio_seconds(audio: bytes) -> float | None:
     """Return the length of a WAV recording in seconds, or None if the data is not WAV."""
     try:
@@ -31,7 +35,7 @@ def make_draft(audio: bytes, typed_text: str) -> str:
 
     text = llm_client.get_transcript(audio)
     if not text:
-        raise LLMError(NO_SPEECH_MESSAGE)
+        raise NoSpeechError(NO_SPEECH_MESSAGE)
 
     typed = typed_text.strip()
     return f"{typed} {text}" if typed else text

@@ -30,7 +30,9 @@ class ChatSettings:
 @dataclass(frozen=True)
 class ChatResult:
     text: str
-    usage: dict = field(default_factory=dict)  # prompt_tokens, completion_tokens, total_tokens
+    # prompt_tokens, completion_tokens, total_tokens, cached_tokens,
+    # cost (the OpenRouter charge in USD or None; only the live price test reads it)
+    usage: dict = field(default_factory=dict)
     seconds: float = 0.0
 
 
@@ -93,10 +95,13 @@ def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
 
     usage = {}
     if response.usage is not None:
+        details = getattr(response.usage, "prompt_tokens_details", None)
         usage = {
             "prompt_tokens": response.usage.prompt_tokens,
             "completion_tokens": response.usage.completion_tokens,
             "total_tokens": response.usage.total_tokens,
+            "cached_tokens": getattr(details, "cached_tokens", None) or 0,
+            "cost": getattr(response.usage, "cost", None),  # OpenRouter field, not in the OpenAI SDK
         }
     return ChatResult(text=text, usage=usage, seconds=seconds)
 

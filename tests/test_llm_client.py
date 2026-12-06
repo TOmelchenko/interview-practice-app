@@ -17,10 +17,10 @@ def response(status):
     return httpx2.Response(status, request=REQUEST)
 
 
-def fake_response(text="Hello", usage=True):
+def fake_response(text="Hello", usage=True, **usage_extra):
     return SimpleNamespace(
         choices=[SimpleNamespace(message=SimpleNamespace(content=text))],
-        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15) if usage else None,
+        usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15, **usage_extra) if usage else None,
     )
 
 
@@ -74,8 +74,22 @@ def test_custom_max_tokens(fake):
 def test_result_has_text_usage_and_time(fake):
     result = get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
     assert result.text == "Hello"
-    assert result.usage == {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+    assert result.usage == {
+        "prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15, "cached_tokens": 0, "cost": None,
+    }
     assert result.seconds >= 0
+
+
+def test_usage_has_cached_tokens_and_openrouter_cost(fake):
+    fake.next_result = fake_response(prompt_tokens_details=SimpleNamespace(cached_tokens=8), cost=0.0000045)
+    usage = get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7)).usage
+    assert usage["cached_tokens"] == 8
+    assert usage["cost"] == 0.0000045
+
+
+def test_cached_tokens_none_counts_as_zero(fake):
+    fake.next_result = fake_response(prompt_tokens_details=SimpleNamespace(cached_tokens=None))
+    assert get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7)).usage["cached_tokens"] == 0
 
 
 def test_missing_usage_gives_empty_dict(fake):
