@@ -25,8 +25,8 @@ API_KEY_PLACEHOLDER = "your-key-here"
 
 # --- Interview model ----------------------------------------------------------
 
-MODEL = "openai/gpt-6-luna"
-TEMPERATURE = 0.7  # valid range: 0.0-1.5; gpt-6-luna is a reasoning model and ignores it
+MODEL = "openai/gpt-4o-mini"
+TEMPERATURE = 0.7  # valid range: 0.0-1.5
 MAX_TOKENS = 800
 TIMEOUT_SECONDS = 60
 

@@ -160,11 +160,11 @@ def test_start_shows_first_question(llm, guard):
 
 
 def test_request_uses_configured_model_and_temperature(llm, guard, monkeypatch):
-    monkeypatch.setattr(config, "MODEL", "openai/gpt-6-luna")
+    monkeypatch.setattr(config, "MODEL", "openai/gpt-4o-mini")
     monkeypatch.setattr(config, "TEMPERATURE", 0.2)
     started_app()
     _, settings = llm.calls[0]
-    assert settings.model == "openai/gpt-6-luna"
+    assert settings.model == "openai/gpt-4o-mini"
     assert settings.temperature == 0.2
 
 
