@@ -16,6 +16,8 @@ TECHNIQUES: dict[str, Technique] = {t.id: t for t in ALL_TECHNIQUES}
 
 _ANALYSIS_BLOCK_RE = re.compile(r"<analysis>.*?</analysis>", re.DOTALL | re.IGNORECASE)
 _ANALYSIS_OPEN_RE = re.compile(r"<analysis>.*", re.DOTALL | re.IGNORECASE)
+_CODE_FENCE = "```"
+_SINGLE_LINE_BREAK_RE = re.compile(r"(?<!\n) *\n(?!\n)")  # not part of a blank line
 
 __all__ = [
     "TECHNIQUES",
@@ -24,6 +26,7 @@ __all__ = [
     "build_interview_prompt",
     "build_messages",
     "strip_analysis",
+    "keep_line_breaks",
 ]
 
 
@@ -89,3 +92,15 @@ def strip_analysis(text: str) -> str:
     text = _ANALYSIS_BLOCK_RE.sub("", text)
     text = _ANALYSIS_OPEN_RE.sub("", text)  # an analysis that was cut off by the token limit
     return text.strip()
+
+
+def keep_line_breaks(text: str) -> str:
+    """Show each line of an LLM answer on its own line in Markdown.
+
+    Markdown shows a single line break as a space, so the feedback sections would join
+    into one paragraph. A single line break gets 2 spaces before it (a Markdown hard break).
+    Blank lines and code blocks stay unchanged.
+    """
+    parts = text.split(_CODE_FENCE)
+    parts[::2] = [_SINGLE_LINE_BREAK_RE.sub("  \n", part) for part in parts[::2]]  # outside code blocks
+    return _CODE_FENCE.join(parts)
