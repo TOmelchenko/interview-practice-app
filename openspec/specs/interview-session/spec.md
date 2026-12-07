@@ -77,12 +77,12 @@ The system SHALL show all messages of the current session in order, and SHALL se
 - **AND** the LLM request contains the earlier messages
 
 ### Requirement: Session history limit
-The system SHALL send at most the last 20 chat messages (plus the system prompt) to the LLM, to keep requests small.
+The system SHALL send at most the last 20 messages of the chat history to the LLM, plus the system prompt and the new user message, to keep requests small.
 
 #### Scenario: Long session
 - **GIVEN** the session has 30 messages
 - **WHEN** the user submits a new message
-- **THEN** the LLM request contains the system prompt and the last 20 messages only
+- **THEN** the LLM request contains the system prompt, the last 20 history messages, and the new message only
 
 ### Requirement: Reset session
 The system SHALL provide a "New interview" action that clears the chat history. The system SHALL also clear the history when the user changes the role, technologies, or level.

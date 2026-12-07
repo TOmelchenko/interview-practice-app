@@ -7,7 +7,7 @@ Defines how the system talks to the OpenRouter API: API key handling, model and 
 ## Requirements
 
 ### Requirement: OpenRouter as the LLM provider
-The system SHALL send all LLM requests to the OpenRouter chat-completion API.
+The system SHALL send all LLM requests to the OpenRouter API. Chat requests SHALL go to the chat-completion API. Speech-to-text requests SHALL go to the transcription API.
 
 #### Scenario: Request goes to OpenRouter
 - **WHEN** the system needs an LLM answer
@@ -52,10 +52,10 @@ The system SHALL use one temperature value, set by `TEMPERATURE` in the applicat
 - **THEN** the page shows no control to see or change the temperature
 
 ### Requirement: Response limit
-The system SHALL limit each LLM response to a maximum number of output tokens, to control cost.
+The system SHALL limit each chat response to a maximum number of output tokens, to control cost. A speech-to-text request SHALL have no output token limit, because the transcription API does not take one. The recording length limit controls its cost.
 
-#### Scenario: Request contains a token limit
-- **WHEN** the system sends a request
+#### Scenario: Chat request contains a token limit
+- **WHEN** the system sends a chat request
 - **THEN** the request contains a maximum output token value
 
 ### Requirement: Error handling
