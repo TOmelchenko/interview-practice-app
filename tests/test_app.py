@@ -114,7 +114,8 @@ def send(at, text):
 def chat_texts(at):
     texts = []
     for msg in at.chat_message:
-        texts += [m.value for m in msg.markdown] + [w.value for w in msg.warning] + [e.value for e in msg.error]
+        texts += [m.value for m in msg.markdown] + [t.value for t in msg.text]
+        texts += [w.value for w in msg.warning] + [e.value for e in msg.error]
     return texts
 
 
@@ -392,11 +393,21 @@ def test_new_interview_removes_pending_draft(llm, guard):
     assert at.session_state["dictation_notice"] is None
 
 
+def user_texts(at):
+    """The plain text elements in the chat: the user messages."""
+    return [t.value for msg in at.chat_message for t in msg.text]
+
+
 def test_html_is_shown_as_plain_text(llm, guard):
     at = send(started_app(), "<script>alert(1)</script>")
-    user_markdown = [m for msg in at.chat_message for m in msg.markdown if "<script>" in m.value]
-    assert user_markdown and user_markdown[0].value == "<script>alert(1)</script>"
-    assert not user_markdown[0].proto.allow_html
+    assert user_texts(at) == ["<script>alert(1)</script>"]
+    assert not any("<script>" in m.value for msg in at.chat_message for m in msg.markdown)
+
+
+def test_markdown_in_user_message_is_shown_unchanged(llm, guard):
+    text = "Python calls __init__ when it makes the object, and *args takes the rest"
+    at = send(started_app(), text)
+    assert user_texts(at) == [text]
 
 
 # --- Price ------------------------------------------------------------------------------

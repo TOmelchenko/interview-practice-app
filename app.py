@@ -52,6 +52,8 @@ def render(msg: dict) -> None:
             st.warning(msg["content"])
         elif msg["kind"] == "error":
             st.error(msg["content"])
+        elif msg["role"] == "user":
+            st.text(msg["content"])  # no Markdown, no HTML
         else:
             st.markdown(msg["content"])  # Streamlit escapes HTML here by default
         if msg["charges"]:
