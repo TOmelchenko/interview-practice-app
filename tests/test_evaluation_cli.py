@@ -67,6 +67,16 @@ def test_answer_case_checks(fakes):
     result = cli.run_case("chain_of_thought", case)
     assert result.format_ok and result.score == 7 and result.rating == 4
     assert result.tokens == 42 and result.seconds == 0.5 and not result.leak
+    assert result.analysis_words is None
+
+
+def test_analysis_block_is_recorded_and_removed_from_the_answer(fakes, monkeypatch):
+    reply = ChatResult(text="<analysis>key points here</analysis>\n" + FEEDBACK, usage={}, seconds=0.5)
+    monkeypatch.setattr(llm_client, "get_completion", lambda messages, settings: reply)
+    case = next(c for c in CASES if c.id == "de_join_strong")
+    result = cli.run_case("chain_of_thought", case)
+    assert result.analysis_words == 3
+    assert result.answer == FEEDBACK
 
 
 def test_dont_know_case_gets_the_answer_checks(fakes):

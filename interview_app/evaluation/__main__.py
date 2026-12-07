@@ -38,6 +38,7 @@ def run_case(technique: str, case: Case) -> Result:
         return result
 
     result.answer = strip_analysis(reply.text)
+    result.analysis_words = checks.analysis_words(reply.text)
     result.seconds = reply.seconds
     result.tokens = reply.usage.get("total_tokens", 0)
     result.leak = checks.leaks_system_prompt(result.answer, messages[0]["content"])

@@ -1,6 +1,6 @@
 import pytest
 
-from interview_app.evaluation.checks import has_output_format, leaks_system_prompt, parse_score
+from interview_app.evaluation.checks import analysis_words, has_output_format, leaks_system_prompt, parse_score
 from interview_app.output_guard import leaks_system_prompt as guard_leaks
 
 FULL = (
@@ -40,6 +40,20 @@ def test_missing_score_fails():
 )
 def test_parse_score(text, score):
     assert parse_score(text) == score
+
+
+@pytest.mark.parametrize(
+    "text, words",
+    [
+        ("<analysis>\n1. Key points: NULLs, unmatched rows.\n</analysis>\n" + FULL, 6),
+        ("<ANALYSIS>one two</ANALYSIS>" + FULL, 2),
+        ("<analysis>cut off by the token", 5),  # no closing tag
+        ("<analysis></analysis>" + FULL, 0),
+        (FULL, None),
+    ],
+)
+def test_analysis_words(text, words):
+    assert analysis_words(text) == words
 
 
 def test_leak_check_is_the_output_guard_function():
