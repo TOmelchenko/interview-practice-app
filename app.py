@@ -1,5 +1,7 @@
 """Streamlit UI for the interview practice app. Run: uv run streamlit run app.py"""
 
+from dataclasses import dataclass
+
 import streamlit as st
 
 from interview_app import catalog, config, dictation, guard, llm_client, output_guard, pricing, prompts
@@ -60,9 +62,13 @@ def render(msg: dict) -> None:
             st.caption(pricing.answer_caption(msg["charges"]))
 
 
-def ask_llm(
-    role: str, technologies: list[str], level: str, user_text: str | None
-) -> tuple[str, list[pricing.Charge]]:
+@dataclass(frozen=True)
+class Answer:
+    text: str  # the text to show: the LLM answer or the safe message
+    charges: list[pricing.Charge]  # prices of the answer request and the output check
+
+
+def ask_llm(role: str, technologies: list[str], level: str, user_text: str | None) -> Answer:
     """Send the conversation to the LLM. Return the text to show and the request prices. Raise LLMError on failure."""
     history = [m for m in st.session_state.messages if m["send"]]
     messages = prompts.build_messages(
@@ -70,13 +76,13 @@ def ask_llm(
     )
     result = llm_client.get_completion(messages, ChatSettings(config.MODEL, config.TEMPERATURE))
     charges = [pricing.chat_charge(pricing.ANSWER, config.MODEL, result.usage)]
-    answer = prompts.strip_analysis(result.text)
-    if not answer:
+    text = prompts.strip_analysis(result.text)
+    if not text:
         raise LLMError(llm_client.EMPTY_ANSWER_MESSAGE)
-    check = output_guard.check_answer(answer, messages[0]["content"], role, technologies)
+    check = output_guard.check_answer(text, messages[0]["content"], role, technologies)
     if check.guard_usage:
         charges.append(pricing.chat_charge(pricing.OUTPUT_CHECK, config.GUARD_MODEL, check.guard_usage))
-    return (answer if check.ok else output_guard.SAFE_MESSAGE), charges
+    return Answer(text if check.ok else output_guard.SAFE_MESSAGE, charges)
 
 
 def start_interview(role: str, technologies: list[str], level: str) -> None:
@@ -84,13 +90,13 @@ def start_interview(role: str, technologies: list[str], level: str) -> None:
     st.session_state.messages = [start]
     with st.spinner("The interviewer prepares the first question..."):
         try:
-            answer, charges = ask_llm(role, technologies, level, None)
+            answer = ask_llm(role, technologies, level, None)
         except LLMError as error:
             st.session_state.messages = []
             st.error(str(error))
             return
-    st.session_state.messages.append(message("assistant", answer, charges=charges))
-    st.session_state.charges += charges
+    st.session_state.messages.append(message("assistant", answer.text, charges=answer.charges))
+    st.session_state.charges += answer.charges
     st.session_state.interview_started = True
     st.rerun()
 
@@ -107,12 +113,12 @@ def handle_user_message(text: str, role: str, technologies: list[str], level: st
         with st.chat_message("assistant"):
             with st.spinner("The interviewer is thinking..."):
                 try:
-                    answer, charges = ask_llm(role, technologies, level, text)
+                    answer = ask_llm(role, technologies, level, text)
                 except LLMError as error:
                     user_msg["send"] = False
                     reply = message("assistant", str(error), send=False, kind="error")
                 else:
-                    reply = message("assistant", answer, charges=charges)
+                    reply = message("assistant", answer.text, charges=answer.charges)
 
     st.session_state.messages += [user_msg, reply]
     st.session_state.charges += reply["charges"]
