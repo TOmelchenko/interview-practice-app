@@ -49,6 +49,11 @@ def build_interview_prompt(role: str, technologies: list[str], level: str, user_
     )
 
 
+def _wrap_history_message(user_message: str) -> str:
+    """An earlier user message: only the tags, not the whole template, to keep requests small."""
+    return f"<candidate_message>\n{escape_delimiters(user_message)}\n</candidate_message>"
+
+
 def build_messages(
     technique: str,
     role: str,
@@ -59,15 +64,19 @@ def build_messages(
 ) -> list[dict]:
     """System prompt + the last HISTORY_LIMIT history messages + the newest user message (wrapped).
 
-    `history` items are {"role": ..., "content": ...} dicts with raw text.
+    `history` items are {"role": ..., "content": ...} dicts with raw text. Earlier user messages
+    go between the candidate_message tags too, so that they never act as instructions.
+    The start prompt comes from the app, so it stays as it is.
     Leave `user_message` out when the last history message is already the request (the start prompt).
     """
     messages = [
         {"role": "system", "content": build_system_prompt(technique, role, technologies, level)}
     ]
-    messages += [
-        {"role": m["role"], "content": m["content"]} for m in history[-config.HISTORY_LIMIT :]
-    ]
+    for m in history[-config.HISTORY_LIMIT :]:
+        content = m["content"]
+        if m["role"] == "user" and content != START_PROMPT:
+            content = _wrap_history_message(content)
+        messages.append({"role": m["role"], "content": content})
     if user_message is not None:
         messages.append(
             {"role": "user", "content": build_interview_prompt(role, technologies, level, user_message)}

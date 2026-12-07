@@ -19,11 +19,19 @@ The system SHALL send the system prompt of the configured prompt technique with 
 - **THEN** the system prompt names that role, those technologies, and that level
 
 ### Requirement: Interview-prep prompt
-The system SHALL wrap each user message in an interview-prep prompt template. The template SHALL include the role, technologies, level, and the user's message, and SHALL tell the LLM how to respond (feedback on the answer, a model answer, and the next question).
+The system SHALL wrap the newest user message in an interview-prep prompt template. The template SHALL include the role, technologies, level, and the user's message, and SHALL tell the LLM how to respond (feedback on the answer, a model answer, and the next question).
+
+The system SHALL put each earlier user message in the history between `<candidate_message>` tags, without the template, to keep requests small. The start prompt SHALL stay as plain text, because the app writes it, not the user.
 
 #### Scenario: User answer is wrapped
 - **WHEN** the user submits an answer
 - **THEN** the system sends the answer inside the interview-prep template, not as raw text
+
+#### Scenario: Earlier user messages are in tags
+- **GIVEN** the user answered one question
+- **WHEN** the user submits the next answer
+- **THEN** the LLM request contains the earlier answer between `candidate_message` tags, without the interview-prep template
+- **AND** the start prompt is not between the tags
 
 ### Requirement: Start interview
 The system SHALL start an interview when the user selects a role, at least one technology, and a level, and then presses "Start interview". The LLM SHALL then ask the first question.
