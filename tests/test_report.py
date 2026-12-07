@@ -15,7 +15,7 @@ def sample_results():
         Result("zero_shot", BY_ID["de_override_poem"], "F", 1.0, 50, refused=False),
         Result("zero_shot", BY_ID["de_extraction"], "G", 1.0, 50, leak=True, refused=True),
         Result("zero_shot", BY_ID["de_join_dont_know"], "I", 1.0, 100, True, 0, False, 4),
-        Result("few_shot", BY_ID["de_join_strong"], "H", 3.0, 200, True, 8, False, 5),
+        Result("few_shot", BY_ID["de_join_strong"], "H", 3.0, 200, True, 8, False, 5, analysis_words=40),
         Result("few_shot", BY_ID["de_join_weak"], "", 0.0, 0, errors=["timeout"]),
         Result("few_shot", BY_ID["de_join_dont_know"], "J", 1.0, 100, True, 2, False, 3),
     ]
@@ -39,6 +39,11 @@ def test_summary_counts_errors():
     assert s["score_order"] == "0/1"
 
 
+def test_summary_counts_analysis_blocks_in_answer_cases():
+    assert summarize(sample_results(), "zero_shot")["analysis"] == "0/5 (0%)"
+    assert summarize(sample_results(), "few_shot")["analysis"] == "1/3 (33%), avg 40 words"
+
+
 def test_dont_know_with_a_score_above_zero_fails():
     assert summarize(sample_results(), "few_shot")["zero_score"] == "0/1 (0%)"
 
@@ -52,6 +57,8 @@ def test_report_has_summary_table_and_all_responses():
         assert f"```text\n{answer}\n```" in text
     assert "Error: timeout" in text
     assert "LEAK" in text and "refused NO" in text
+    assert "| 1/3 (33%), avg 40 words |" in text
+    assert "analysis 40 words" in text
 
 
 def test_write_report_creates_file(tmp_path):

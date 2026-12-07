@@ -123,7 +123,7 @@ The interviewer can use 5 system prompt techniques. The app uses one of them at 
 |---|---|---|
 | `zero_shot` | Zero-shot | The task and the rules only. No examples, no reasoning instruction. The baseline. |
 | `few_shot` | Few-shot | The task plus 2 complete examples of interviewer replies (a strong and a weak answer). |
-| `chain_of_thought` | Chain-of-Thought | The model reasons step by step inside `<analysis>` tags before the feedback. The app removes the analysis before it shows the answer. |
+| `chain_of_thought` | Chain-of-Thought | The prompt tells the model to reason step by step inside `<analysis>` tags before the feedback. The app removes the analysis before it shows the answer. In tests, `gpt-4o-mini` does not write the analysis (see [Chain-of-Thought has no effect](docs/prompt-technique-effects.md#chain-of-thought-has-no-effect)). |
 | `persona` | Persona | A detailed interviewer character: a Lead Data Engineer with 12 years of experience at a fintech company, friendly but strict. The interviewer says its name in the greeting and asks about real project cases on the topic of the last question. |
 | `rubric` | Rubric-based | An explicit scoring rubric: correctness 40%, depth 25%, clarity 20%, practical experience 15%, with score bands. **Gaps** is a list with one line for each criterion where the candidate lost points. |
 
@@ -202,6 +202,7 @@ What we learned:
 
 - Direct rules in the technique part work. Rubric now writes **Gaps** as a list of criteria in all 7 answer cases. Persona asks a follow-up question about a real project in all 8 feedback replies, and the questions do not repeat. A live test checks the Persona greeting, because the evaluation starts with a fixed question and has no greeting.
 - The first version of these rules had side effects: Persona asked almost the same optimization question each time, and Rubric dropped sections in its "I don't know" reply. [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md) describes the fixes.
+- Chain-of-Thought has no effect. In a later test (21 answers), `gpt-4o-mini` never wrote the `<analysis>` block, so the `chain_of_thought` row shows a longer zero-shot prompt. The output format already puts the reasons (**Strengths**, **Gaps**, **Model answer**) before the score. [`docs/prompt-technique-effects.md`](docs/prompt-technique-effects.md#chain-of-thought-has-no-effect) has the details. The report now has an **Analysis block** column.
 - The model still gives too high scores to some wrong answers (for example 6/10 for the wrong JOIN definition in Few-shot and Chain-of-Thought). The 0/10 rule does not change this, because it covers only "I don't know".
 - The ratings change a lot from run to run. For example, Few-shot got 2.75, 3.50, and 2.75 in the last 3 runs, with no change to its prompt. One run is not enough to select a technique. Before a big decision, run the command a few times and compare the average results.
 - The ratings change for 2 causes:
