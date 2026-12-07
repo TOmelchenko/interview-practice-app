@@ -4,6 +4,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import openai
 from openai import OpenAI
@@ -36,7 +37,9 @@ class ChatResult:
     seconds: float = 0.0
 
 
+@lru_cache(maxsize=1)
 def _make_client(api_key: str) -> OpenAI:
+    """One client for all requests with the same key, so that the requests reuse the open connection."""
     return OpenAI(
         api_key=api_key,
         base_url=config.OPENROUTER_BASE_URL,
