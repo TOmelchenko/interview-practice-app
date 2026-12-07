@@ -79,6 +79,19 @@ def test_list_keeps_string_prices_as_floats_and_ignores_overrides(endpoint):
     assert endpoint.calls == [(config.PRICES_URL, config.PRICES_TIMEOUT_SECONDS)]
 
 
+def test_bad_entries_are_skipped_and_other_prices_stay(endpoint):
+    endpoint.reply = {
+        "data": [
+            MODELS_REPLY["data"][0],
+            {"id": "vendor/no-price", "pricing": None},
+            {"id": "vendor/missing-price"},
+            {"pricing": {"prompt": "0.000001", "completion": "0.000002"}},  # no "id"
+        ]
+    }
+    prices = pricing.get_prices()
+    assert prices == {"openai/gpt-4o-mini": MINI}
+
+
 def test_second_call_in_the_cache_time_makes_no_request(endpoint, clock):
     pricing.get_prices()
     clock.now += config.PRICE_CACHE_SECONDS - 1

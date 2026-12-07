@@ -48,7 +48,10 @@ def _fetch_prices() -> dict[str, dict[str, float]]:
         models = json.load(response)["data"]
     prices = {}
     for model in models:
-        values = {name: _number(value) for name, value in model.get("pricing", {}).items()}
+        raw = model.get("pricing")
+        if "id" not in model or not isinstance(raw, dict):
+            continue  # one bad entry must not remove all prices
+        values = {name: _number(value) for name, value in raw.items()}
         prices[model["id"]] = {name: value for name, value in values.items() if value is not None}
     return prices
 

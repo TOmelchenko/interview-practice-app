@@ -58,6 +58,7 @@ def test_request_uses_settings_and_openrouter(fake):
     assert client.init_kwargs["base_url"] == "https://openrouter.ai/api/v1"
     assert client.init_kwargs["api_key"] == KEY
     assert client.init_kwargs["timeout"] == config.TIMEOUT_SECONDS
+    assert client.init_kwargs["max_retries"] == 1  # after a timeout the wait is about 2 x TIMEOUT_SECONDS
     assert client.init_kwargs["default_headers"]["X-Title"] == config.APP_NAME
     assert "HTTP-Referer" in client.init_kwargs["default_headers"]
     assert client.create_kwargs["model"] == "anthropic/claude-haiku-5.5"

@@ -61,6 +61,8 @@ The system SHALL limit each LLM response to a maximum number of output tokens, t
 ### Requirement: Error handling
 The system SHALL show a clear, user-friendly error message in the chat when an OpenRouter request fails (network error, invalid key, rate limit, timeout, or empty answer). The app SHALL NOT crash and SHALL keep the chat history.
 
+The system SHALL wait at most 60 seconds for each attempt. After a timeout, the system SHALL send the request one more time, so the user can wait about 120 seconds in total before the error message.
+
 #### Scenario: Invalid API key
 - **GIVEN** the API key is not valid
 - **WHEN** the system sends a request
@@ -70,7 +72,8 @@ The system SHALL show a clear, user-friendly error message in the chat when an O
 #### Scenario: Timeout
 - **GIVEN** OpenRouter does not answer in 60 seconds
 - **WHEN** the system waits for an answer
-- **THEN** the app stops the wait and shows a message to try again
+- **THEN** the system sends the request one more time and waits up to 60 seconds again
+- **AND** if the second attempt also does not answer, the app stops the wait after about 120 seconds in total and shows a message to try again
 
 ### Requirement: Progress indicator
 The system SHALL show a progress indicator while it waits for the LLM answer.
