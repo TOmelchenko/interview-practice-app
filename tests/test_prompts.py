@@ -8,6 +8,7 @@ from interview_app.prompts import (
     TECHNIQUES,
     build_messages,
     build_system_prompt,
+    keep_line_breaks,
     strip_analysis,
 )
 from interview_app.prompts.shared import INTERVIEW_PREP_PROMPT, OUTPUT_FORMAT, SAFETY_RULES
@@ -184,3 +185,18 @@ def test_strip_analysis_keeps_text_without_block():
 
 def test_strip_analysis_removes_cut_off_block():
     assert strip_analysis("Hello.\n<analysis>unfinished reasoning") == "Hello."
+
+
+def test_keep_line_breaks_makes_hard_breaks():
+    text = "**Strengths:** good\n**Gaps:** none\n**Score: 7/10**"
+    assert keep_line_breaks(text) == "**Strengths:** good  \n**Gaps:** none  \n**Score: 7/10**"
+
+
+def test_keep_line_breaks_keeps_blank_lines_and_existing_hard_breaks():
+    text = "**Strengths:** good\n\n**Score: 7/10**  \n**Next question:** Why?"
+    assert keep_line_breaks(text) == text
+
+
+def test_keep_line_breaks_keeps_code_blocks():
+    text = "Example:\n```sql\nSELECT 1\nFROM t\n```\nDone."
+    assert keep_line_breaks(text) == "Example:  \n```sql\nSELECT 1\nFROM t\n```  \nDone."

@@ -57,7 +57,7 @@ def render(msg: dict) -> None:
         elif msg["role"] == "user":
             st.text(msg["content"])  # no Markdown, no HTML
         else:
-            st.markdown(msg["content"])  # Streamlit escapes HTML here by default
+            st.markdown(prompts.keep_line_breaks(msg["content"]))  # Streamlit escapes HTML here by default
         if msg["charges"]:
             st.caption(pricing.answer_caption(msg["charges"]))
 
