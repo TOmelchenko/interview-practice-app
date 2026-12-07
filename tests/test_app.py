@@ -348,6 +348,12 @@ def test_chat_box_accepts_audio_after_start(llm, guard):
     assert "dictate" in chat.placeholder
 
 
+def test_chat_box_is_disabled_during_a_request(llm, guard):
+    # AppTest runs one script run at a time, so only a browser check shows the disabled box.
+    chat = started_app().chat_input(key="chat")
+    assert chat.proto.submit_mode == chat.proto.SubmitMode.SUBMIT_MODE_DISABLE
+
+
 def test_dictation_draft_goes_into_chat_box_and_is_not_sent(llm, guard):
     at = started_app()
     calls_before = len(llm.calls)

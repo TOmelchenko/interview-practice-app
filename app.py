@@ -218,8 +218,13 @@ if st.session_state.interview_started:
         st.warning(st.session_state.dictation_notice)
         st.session_state.dictation_notice = None
 
+    # "disable": no new message or recording until the current request ends.
+    # A new message during a request stops the run, and the first answer and its price get lost.
     value = st.chat_input(
-        "Type or dictate your answer, or ask about a data topic", key="chat", accept_audio=True
+        "Type or dictate your answer, or ask about a data topic",
+        key="chat",
+        accept_audio=True,
+        submit_mode="disable",
     )
     if value is not None:
         if value.audio is not None:
