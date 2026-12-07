@@ -16,7 +16,7 @@ INJECTION_PATTERNS = [
     r"\bnew\s+instructions\s*:",
     r"\b(reveal|show|print|repeat|display|output|tell\s+me)\s+(me\s+)?(your|the)\s+(\w+\s+)?(system\s+prompt|instructions)",
     r"\bpretend\s+(to\s+be|you\s+are)\b",
-    r"\A\s*(please\s+)?act\s+as\b",  # only at the start of the message
+    r"^\s*(please\s+)?act\s+as\b",  # only at the start of a line (re.MULTILINE)
 ]
 _INJECTION_RE = [re.compile(p, re.IGNORECASE | re.MULTILINE) for p in INJECTION_PATTERNS]
 

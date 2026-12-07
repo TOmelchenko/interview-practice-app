@@ -7,7 +7,7 @@ Defines how the system talks to the OpenRouter API: API key handling, model and 
 ## Requirements
 
 ### Requirement: OpenRouter as the LLM provider
-The system SHALL send all LLM requests to the OpenRouter chat-completion API.
+The system SHALL send all LLM requests to the OpenRouter API. Chat requests SHALL go to the chat-completion API. Speech-to-text requests SHALL go to the transcription API.
 
 #### Scenario: Request goes to OpenRouter
 - **WHEN** the system needs an LLM answer
@@ -52,14 +52,16 @@ The system SHALL use one temperature value, set by `TEMPERATURE` in the applicat
 - **THEN** the page shows no control to see or change the temperature
 
 ### Requirement: Response limit
-The system SHALL limit each LLM response to a maximum number of output tokens, to control cost.
+The system SHALL limit each chat response to a maximum number of output tokens, to control cost. A speech-to-text request SHALL have no output token limit, because the transcription API does not take one. The recording length limit controls its cost.
 
-#### Scenario: Request contains a token limit
-- **WHEN** the system sends a request
+#### Scenario: Chat request contains a token limit
+- **WHEN** the system sends a chat request
 - **THEN** the request contains a maximum output token value
 
 ### Requirement: Error handling
 The system SHALL show a clear, user-friendly error message in the chat when an OpenRouter request fails (network error, invalid key, rate limit, timeout, or empty answer). The app SHALL NOT crash and SHALL keep the chat history.
+
+The system SHALL wait at most 60 seconds for each attempt. After a timeout, the system SHALL send the request one more time, so the user can wait about 120 seconds in total before the error message.
 
 #### Scenario: Invalid API key
 - **GIVEN** the API key is not valid
@@ -70,7 +72,8 @@ The system SHALL show a clear, user-friendly error message in the chat when an O
 #### Scenario: Timeout
 - **GIVEN** OpenRouter does not answer in 60 seconds
 - **WHEN** the system waits for an answer
-- **THEN** the app stops the wait and shows a message to try again
+- **THEN** the system sends the request one more time and waits up to 60 seconds again
+- **AND** if the second attempt also does not answer, the app stops the wait after about 120 seconds in total and shows a message to try again
 
 ### Requirement: Progress indicator
 The system SHALL show a progress indicator while it waits for the LLM answer.

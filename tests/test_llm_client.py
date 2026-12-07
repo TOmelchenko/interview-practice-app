@@ -44,6 +44,14 @@ class FakeOpenAI:
         return self.result
 
 
+@pytest.fixture(autouse=True)
+def no_cached_client():
+    """_make_client keeps one client. Each test makes its own (fake) client and leaves none behind."""
+    llm_client._make_client.cache_clear()
+    yield
+    llm_client._make_client.cache_clear()
+
+
 @pytest.fixture
 def fake(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", KEY)
@@ -58,12 +66,22 @@ def test_request_uses_settings_and_openrouter(fake):
     assert client.init_kwargs["base_url"] == "https://openrouter.ai/api/v1"
     assert client.init_kwargs["api_key"] == KEY
     assert client.init_kwargs["timeout"] == config.TIMEOUT_SECONDS
+    assert client.init_kwargs["max_retries"] == 1  # after a timeout the wait is about 2 x TIMEOUT_SECONDS
     assert client.init_kwargs["default_headers"]["X-Title"] == config.APP_NAME
     assert "HTTP-Referer" in client.init_kwargs["default_headers"]
     assert client.create_kwargs["model"] == "anthropic/claude-haiku-5.5"
     assert client.create_kwargs["temperature"] == 0.2
     assert client.create_kwargs["max_tokens"] == config.MAX_TOKENS
     assert client.create_kwargs["messages"] == MESSAGES
+
+
+def test_requests_reuse_one_client(fake):
+    get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
+    first = fake.last
+    get_completion(MESSAGES, ChatSettings(model="m/x", temperature=0.7))
+    first.result = SimpleNamespace(text="hello")
+    assert get_transcript(AUDIO) == "hello"
+    assert fake.last is first
 
 
 def test_custom_max_tokens(fake):

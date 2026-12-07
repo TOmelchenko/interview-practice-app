@@ -109,7 +109,7 @@ The system SHALL show user messages as plain text, so that HTML or script conten
 - **THEN** the chat shows the text as typed and no script runs
 
 ### Requirement: Output check mode
-The system SHALL control the output check with one configuration value, `OUTPUT_CHECK_MODE`, that only a developer changes: `full` (leak check, role check, and safe message), `leak_only` (leak check and safe message, no guard model call), or `off` (no output check). The initial value SHALL be `full`. The UI SHALL NOT show this value.
+The system SHALL control the output check with one configuration value, `OUTPUT_CHECK_MODE`, that only a developer changes: `full` (leak check, role check, and safe message), `leak_only` (leak check and safe message, no guard model call), or `off` (no output check). The initial value SHALL be `leak_only`, to save tokens. The UI SHALL NOT show this value.
 
 #### Scenario: Mode off
 - **GIVEN** `OUTPUT_CHECK_MODE` is `off`

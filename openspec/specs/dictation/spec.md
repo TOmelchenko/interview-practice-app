@@ -63,11 +63,11 @@ When the user sends a dictated draft, the system SHALL apply the input guard, th
 - **THEN** the input guard rejects the message and the system sends no request to the interview LLM
 
 ### Requirement: Recording length limit
-The system SHALL reject a recording that is longer than `MAX_DICTATION_SECONDS` (initial value 180) before it calls the speech-to-text API, and SHALL show a message that tells the user to record a shorter answer.
+The system SHALL reject a WAV recording that is longer than `MAX_DICTATION_SECONDS` (initial value 180) before it calls the speech-to-text API, and SHALL show a message that tells the user to record a shorter answer. The system SHALL NOT check the length of a recording in another format, because it cannot read that length. The chat box always sends WAV.
 
 #### Scenario: Recording is too long
 - **GIVEN** `MAX_DICTATION_SECONDS` is 180
-- **WHEN** the user submits a recording of 200 seconds
+- **WHEN** the user submits a WAV recording of 200 seconds
 - **THEN** the system sends no speech-to-text request
 - **AND** the app shows a message that the limit is 3 minutes
 

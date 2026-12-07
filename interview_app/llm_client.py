@@ -4,6 +4,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import openai
 from openai import OpenAI
@@ -14,6 +15,7 @@ MISSING_KEY_MESSAGE = (
     "The OpenRouter API key is not set. Copy .env.example to .env, "
     "put your key in OPENROUTER_API_KEY, and restart the app."
 )
+EMPTY_ANSWER_MESSAGE = "The model returned an empty answer. Please try again."
 
 
 class LLMError(Exception):
@@ -36,7 +38,9 @@ class ChatResult:
     seconds: float = 0.0
 
 
+@lru_cache(maxsize=1)
 def _make_client(api_key: str) -> OpenAI:
+    """One client for all requests with the same key, so that the requests reuse the open connection."""
     return OpenAI(
         api_key=api_key,
         base_url=config.OPENROUTER_BASE_URL,
@@ -91,7 +95,7 @@ def get_completion(messages: list[dict], settings: ChatSettings) -> ChatResult:
 
     text = response.choices[0].message.content if response.choices else None
     if not text or not text.strip():
-        raise LLMError("The model returned an empty answer. Please try again.")
+        raise LLMError(EMPTY_ANSWER_MESSAGE)
 
     usage = {}
     if response.usage is not None:

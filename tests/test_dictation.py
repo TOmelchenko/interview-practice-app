@@ -8,8 +8,10 @@ import pytest
 from interview_app import config, llm_client
 from interview_app.dictation import (
     NO_SPEECH_MESSAGE,
+    DraftResult,
     NoSpeechError,
     audio_seconds,
+    dictate,
     long_draft_notice,
     make_draft,
 )
@@ -124,3 +126,38 @@ def test_no_notice_at_the_input_limit():
 def test_notice_for_a_long_draft():
     notice = long_draft_notice("a" * 2100)
     assert "2100" in notice and str(config.MAX_INPUT_CHARS) in notice
+
+
+# --- Draft result: the price rule (OpenRouter charges a request that returns no speech) ---
+
+
+def test_dictate_success_is_charged(transcript):
+    assert dictate(wav_bytes(1), "") == DraftResult("a CTE is a named subquery", None, charged=True)
+
+
+def test_dictate_long_draft_is_charged_with_notice(transcript):
+    transcript.result = "a" * 2100
+    result = dictate(wav_bytes(1), "")
+    assert result.draft == "a" * 2100
+    assert result.notice == long_draft_notice("a" * 2100)
+    assert result.charged
+
+
+def test_dictate_no_speech_is_charged_and_keeps_typed_text(transcript):
+    transcript.result = ""
+    assert dictate(wav_bytes(1), "My answer:") == DraftResult("My answer:", NO_SPEECH_MESSAGE, charged=True)
+
+
+def test_dictate_too_long_recording_is_not_charged(transcript, monkeypatch):
+    monkeypatch.setattr(config, "MAX_DICTATION_SECONDS", 1)
+    result = dictate(wav_bytes(2), "My answer:")
+    assert result.draft == "My answer:"
+    assert "longer than" in result.notice
+    assert not result.charged
+    assert transcript.calls == 0
+
+
+def test_dictate_client_error_is_not_charged_and_keeps_typed_text(transcript):
+    transcript.result = LLMError("The OpenRouter API key is not valid.")
+    result = dictate(wav_bytes(1), "My answer:")
+    assert result == DraftResult("My answer:", "The OpenRouter API key is not valid.", charged=False)

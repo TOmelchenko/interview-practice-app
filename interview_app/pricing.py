@@ -15,8 +15,15 @@ from interview_app import config
 logger = logging.getLogger(__name__)
 
 ANSWER = "answer"
-CHECK = "output check"
+OUTPUT_CHECK = "output_check"
 DICTATION = "dictation"
+
+# Request kind -> (label in the price line below an answer, label in the sidebar)
+LABELS = {
+    ANSWER: ("answer", "Answers"),
+    OUTPUT_CHECK: ("output check", "Output checks"),
+    DICTATION: ("dictation", "Dictation"),
+}
 
 # One list for all browser sessions of the server: the prices are the same for all users.
 # "fetched" and "failed" are time.monotonic() values of the last success and the last failure.
@@ -25,7 +32,7 @@ _cache: dict = {"prices": None, "fetched": None, "failed": None}
 
 @dataclass(frozen=True)
 class Charge:
-    kind: str  # ANSWER, CHECK, or DICTATION
+    kind: str  # ANSWER, OUTPUT_CHECK, or DICTATION
     usd: float | None  # None: no price available
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -48,7 +55,10 @@ def _fetch_prices() -> dict[str, dict[str, float]]:
         models = json.load(response)["data"]
     prices = {}
     for model in models:
-        values = {name: _number(value) for name, value in model.get("pricing", {}).items()}
+        raw = model.get("pricing")
+        if "id" not in model or not isinstance(raw, dict):
+            continue  # one bad entry must not remove all prices
+        values = {name: _number(value) for name, value in raw.items()}
         prices[model["id"]] = {name: value for name, value in values.items() if value is not None}
     return prices
 
@@ -132,7 +142,7 @@ def answer_caption(charges: list[Charge]) -> str:
     else:
         for charge in charges:
             tokens = f" ({_tokens(charge)})" if charge.input_tokens is not None else ""
-            parts.append(f"{charge.kind} {format_usd(charge.usd)}{tokens}")
+            parts.append(f"{LABELS[charge.kind][0]} {format_usd(charge.usd)}{tokens}")
     return " · ".join(parts)
 
 
@@ -144,7 +154,7 @@ def total_usd(charges: list[Charge]) -> float:
 def total_lines(charges: list[Charge]) -> list[str]:
     """One line for each kind of request in the interview, and a line for the requests with no price."""
     lines = []
-    for kind, label in ((ANSWER, "Answers"), (CHECK, "Output checks"), (DICTATION, "Dictation")):
+    for kind, (_, label) in LABELS.items():
         group = [charge for charge in charges if charge.kind == kind]
         if not group:
             continue
