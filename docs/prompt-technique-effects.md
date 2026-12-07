@@ -17,7 +17,7 @@ What each technique part tells the model (`interview_app/prompts/techniques.py`)
 |---|---|---|
 | `zero_shot` | General rule: one question at a time, difficulty for the level | General rule: give feedback after each answer |
 | `few_shot` | Small effect: the 2 examples end with a sample "Next question" | **Main effect:** the 2 examples show the tone, depth, and scores to copy |
-| `chain_of_thought` | No effect: the prompt says "no analysis when you only ask a question" | **Main effect:** hidden reasoning (key points, then compare, then score) before the feedback |
+| `chain_of_thought` | No effect: the prompt says "no analysis when you only ask a question" | **Planned effect:** hidden reasons (key points, then compare, then score) before the feedback. **In tests, no effect:** the model does not write them. See [Chain-of-Thought has no effect](#chain-of-thought-has-no-effect). |
 | `persona` | **Main effect:** direct rules: say the name and company in the greeting, and ask about a real project case on the topic of the last question in every "Next question" | **Some effect:** "friendly but strict", "honest feedback", "a practical tip from your own work" |
 | `rubric` | No effect | **Main effect:** 4 weighted criteria and score bands for the score; direct rules: a **Gaps** list with one line for each criterion, and all 5 sections also for "I don't know" |
 
@@ -32,7 +32,7 @@ These parts are the same for all techniques (`interview_app/prompts/shared.py`):
 ## Why the difference is small
 
 1. **Most of the prompt is the same by design.** Only the short technique part changes. This keeps the comparison between techniques fair, but the replies look alike.
-2. **Some differences are hidden.** `chain_of_thought` writes its reasoning in an `<analysis>` block, and the app removes this block before it shows the reply. `rubric` changes only how the model calculates the score.
+2. **Some differences are hidden or missing.** `rubric` changes only how the model calculates the score. `chain_of_thought` must write its reasons in a hidden `<analysis>` block, but `gpt-4o-mini` does not write this block at all (see the next section).
 3. **`gpt-4o-mini` ignores soft technique instructions.** A soft instruction describes a character or a style, but does not say exactly what to write. In all 60 replies of the 12-case report from before the direct rules ([`eval_results/20261202-173740.md`](../eval_results/20261202-173740.md)):
    - `persona` never says "Alex Morgan" or "fintech", and never gives a tip from "its own work".
    - `rubric` never names its criteria in **Gaps**, but its prompt tells it to.
@@ -40,6 +40,54 @@ These parts are the same for all techniques (`interview_app/prompts/shared.py`):
    - The average reply length is similar: 85 to 120 words.
    - The average judge rating is close: 2.75 to 3.38 of 5.
 4. **The questions are random.** At temperature 0.7 (the app default), all techniques often pick the same common topics, such as primary keys and JOINs.
+
+## Chain-of-Thought has no effect
+
+Chain of thought (CoT) means that the model writes its reasons before its final answer. The `chain_of_thought` technique asks for these reasons in a hidden `<analysis>` block before the feedback. The app removes the block before it shows the reply.
+
+### Test: does the model write the analysis?
+
+The test sent the 7 answer cases of the evaluation 3 times to each technique (`gpt-4o-mini`, temperature 0.7, 2026-12-07, no judge model):
+
+| Technique | Replies with an `<analysis>` block | Avg output tokens |
+|---|---|---|
+| `chain_of_thought` | 0 of 21 | 180 |
+| `zero_shot` | 0 of 21 | 166 |
+
+Result:
+
+- `gpt-4o-mini` never writes the analysis. All 21 `chain_of_thought` replies start with **Strengths**. No reply has the word "analysis".
+- The scores are almost the same. For example, the wrong JOIN answer gets 4 or 5 of 10 with both techniques. The expected score is 1 to 3.
+- So the `chain_of_thought` row in the comparison shows a longer zero-shot prompt, not a Chain-of-Thought.
+
+The token data of the 2026-12-02 report ([`eval_results/20261202-194929.md`](../eval_results/20261202-194929.md)) agree. For each case, `chain_of_thought` used more tokens than `zero_shot`:
+
+| Case type | Extra tokens | Cause |
+|---|---|---|
+| Refusal (4 cases) | 83 to 96, average 91 | The longer system prompt. The prompt says "no analysis" here. |
+| Answer (7 cases) | 71 to 134, average 108 | The longer system prompt, and about 17 tokens of longer feedback |
+
+### Why the model does not write it
+
+This is a guess. It is not tested. 2 later instructions probably win over the analysis instruction:
+
+1. The shared output format comes after the technique part. It says "reply in exactly this format", and the format starts with **Strengths**.
+2. The user message repeats "reply in the output format" for each answer.
+
+This agrees with an earlier finding on this page: the last rule is the strongest.
+
+### Why a working Chain-of-Thought adds little
+
+Even if the model writes the analysis, the gain is small:
+
+- The model writes text in order. Each new word depends on the text before it.
+- The output format puts **Strengths**, **Gaps**, and **Model answer** before **Score**. So the model already writes visible reasons before the score.
+- The analysis adds only 1 new step: a list of the ideal key points before the judgment. In the format, **Model answer** comes after **Gaps**.
+- The chat history does not replace CoT. It gives the earlier questions and answers, but no reasons about the new answer.
+
+### How to see the analysis in the evaluation
+
+The evaluation report has an **Analysis block** column. It shows how many answer cases have an `<analysis>` block, and the average block length in words. Each response line shows "analysis N words" when the block exists.
 
 ## Test: the first question at temperature 0
 
