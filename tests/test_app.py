@@ -333,7 +333,7 @@ def test_level_change_clears_chat(llm, guard):
 
 # --- Dictation --------------------------------------------------------------------------
 # AppTest cannot submit audio. These tests cover the draft handover; tests/test_dictation.py
-# covers the recording rules, and the full flow is checked by hand in the browser.
+# covers the recording rules and the price rule, and the full flow is checked by hand in the browser.
 
 DRAFT = "A CTE is a named subquery"
 

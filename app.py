@@ -122,18 +122,12 @@ def handle_user_message(text: str, role: str, technologies: list[str], level: st
 def handle_dictation(audio: bytes, typed_text: str) -> None:
     """Put the transcript into the chat box as a draft. The user checks it and sends it with Enter."""
     with st.spinner("The app changes your speech to text..."):
-        try:
-            draft = dictation.make_draft(audio, typed_text)
-            notice = dictation.long_draft_notice(draft)
-            charged = True
-        except LLMError as error:
-            draft, notice = typed_text, str(error)  # keep the typed text
-            charged = isinstance(error, dictation.NoSpeechError)  # OpenRouter charges a recording with no speech
-        if charged:
+        result = dictation.dictate(audio, typed_text)
+        if result.charged:
             st.session_state.charges.append(pricing.dictation_charge(dictation.audio_seconds(audio)))
     # A widget value can change only before the widget is created, so the draft waits for the rerun.
-    st.session_state.dictation_draft = draft
-    st.session_state.dictation_notice = notice
+    st.session_state.dictation_draft = result.draft
+    st.session_state.dictation_notice = result.notice
     st.rerun()
 
 

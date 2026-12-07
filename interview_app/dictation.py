@@ -2,6 +2,7 @@
 
 import io
 import wave
+from dataclasses import dataclass
 
 from interview_app import config, llm_client
 from interview_app.llm_client import LLMError
@@ -15,6 +16,13 @@ TOO_LONG_MESSAGE = "Your recording is longer than {minutes} minutes. Record a sh
 
 class NoSpeechError(LLMError):
     """The speech model returned no text. OpenRouter still charges the request."""
+
+
+@dataclass(frozen=True)
+class DraftResult:
+    draft: str  # text for the chat box
+    notice: str | None  # warning above the chat box, or None
+    charged: bool  # OpenRouter charged the request
 
 
 def audio_seconds(audio: bytes) -> float | None:
@@ -49,3 +57,14 @@ def long_draft_notice(text: str) -> str | None:
         f"The dictated text has {len(text)} characters. The maximum is {config.MAX_INPUT_CHARS} "
         "characters. Shorten it before you send it."
     )
+
+
+def dictate(audio: bytes, typed_text: str) -> DraftResult:
+    """Make the draft and the notice for the chat box. Keep the typed text when the dictation fails."""
+    try:
+        draft = make_draft(audio, typed_text)
+    except NoSpeechError as error:
+        return DraftResult(typed_text, str(error), charged=True)
+    except LLMError as error:
+        return DraftResult(typed_text, str(error), charged=False)
+    return DraftResult(draft, long_draft_notice(draft), charged=True)
