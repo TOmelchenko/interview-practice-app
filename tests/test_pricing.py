@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from interview_app import config, pricing
-from interview_app.pricing import ANSWER, CHECK, DICTATION, Charge
+from interview_app.pricing import ANSWER, DICTATION, OUTPUT_CHECK, Charge
 
 MINI = {"prompt": 0.00000015, "completion": 0.0000006, "input_cache_read": 0.000000075}
 WHISPER = {"prompt": 0.00000333, "completion": 0.0}
@@ -155,7 +155,7 @@ def test_chat_price_with_cached_tokens(prices):
 def test_cached_tokens_use_the_input_price_when_no_cache_price(monkeypatch):
     monkeypatch.setattr(pricing, "get_prices", lambda: {"m/x": {"prompt": 0.000001, "completion": 0.000002}})
     usage = {"prompt_tokens": 100, "completion_tokens": 10, "cached_tokens": 50}
-    assert pricing.chat_charge(CHECK, "m/x", usage).usd == pytest.approx(100 * 0.000001 + 10 * 0.000002)
+    assert pricing.chat_charge(OUTPUT_CHECK, "m/x", usage).usd == pytest.approx(100 * 0.000001 + 10 * 0.000002)
 
 
 @pytest.mark.parametrize(
@@ -195,7 +195,7 @@ def test_small_price_has_6_decimal_places():
 # --- Texts ---------------------------------------------------------------------------------
 
 ANSWER_CHARGE = Charge(ANSWER, 0.00027, 1000, 200)
-CHECK_CHARGE = Charge(CHECK, 0.000072, 400, 20)
+CHECK_CHARGE = Charge(OUTPUT_CHECK, 0.000072, 400, 20)
 
 
 def test_caption_for_an_answer():
@@ -217,7 +217,7 @@ def test_caption_when_the_price_is_not_available():
 
 
 def test_caption_when_only_the_check_price_is_not_available():
-    assert pricing.answer_caption([ANSWER_CHARGE, Charge(CHECK, None, 400, 20)]) == (
+    assert pricing.answer_caption([ANSWER_CHARGE, Charge(OUTPUT_CHECK, None, 400, 20)]) == (
         "Price: not available · answer $0.000270 (1,000 input + 200 output tokens)"
         " · output check not available (400 input + 20 output tokens)"
     )

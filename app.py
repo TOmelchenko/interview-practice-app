@@ -72,10 +72,10 @@ def ask_llm(
     charges = [pricing.chat_charge(pricing.ANSWER, config.MODEL, result.usage)]
     answer = prompts.strip_analysis(result.text)
     if not answer:
-        raise LLMError("The model returned an empty answer. Please try again.")
+        raise LLMError(llm_client.EMPTY_ANSWER_MESSAGE)
     check = output_guard.check_answer(answer, messages[0]["content"], role, technologies)
     if check.guard_usage:
-        charges.append(pricing.chat_charge(pricing.CHECK, config.GUARD_MODEL, check.guard_usage))
+        charges.append(pricing.chat_charge(pricing.OUTPUT_CHECK, config.GUARD_MODEL, check.guard_usage))
     return (answer if check.ok else output_guard.SAFE_MESSAGE), charges
 
 
