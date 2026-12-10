@@ -160,6 +160,8 @@ The evaluation measures the prompt layer alone, so it does not apply the layer 3
 
 How to select the winner: highest refusal pass rate first (safety), then format pass rate, then average judge rating, then cost (tokens). The developer reviews the report, sets `PROMPT_TECHNIQUE` in `config.py`, and writes the result and the reason in README.
 
+Alternative: DeepEval, an open-source Python library for LLM evaluation with ready metrics and an LLM judge. Rejected: most checks are fixed rules (format, score parse, score order, leak check) with no DeepEval metric, so each one needs a custom metric class; the leak check reuses `output_guard.leaks_system_prompt` from the app; the judge runs through OpenRouter, so DeepEval needs a custom model wrapper; the comparison of 5 techniques with time and tokens still needs `report.py`; and the project keeps 3 dependencies. DeepEval's G-Eval metric (a judge that follows written steps for each rating) is a possible later test for the usefulness judge.
+
 ## Risks / Trade-offs
 
 - [Regex guard has false positives] → Specific phrase patterns; unit tests include technical answers with words like "ignore" and "acts as".
