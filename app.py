@@ -139,7 +139,7 @@ def handle_dictation(audio: bytes, typed_text: str) -> None:
 
 init_state()
 
-# --- Sidebar: interview context only (model, temperature, and technique are in config.py) ---
+# --- Sidebar: interview setup (model, temperature, and technique stay in config.py) ---
 
 with st.sidebar:
     st.header("Interview setup")

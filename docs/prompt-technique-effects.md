@@ -2,7 +2,7 @@
 
 When you change `PROMPT_TECHNIQUE` in `interview_app/config.py`, the app works with the new technique from the next message. You do not need to restart the app. But the questions and the feedback change only a little. This page explains why, and how to compare the techniques correctly.
 
-The tests on this page used `openai/gpt-4o-mini` (2026-12-02).
+The tests on this page used `openai/gpt-4o-mini` on 2026-12-02. The Chain-of-Thought test is from 2026-12-07.
 
 ## What the technique changes
 
@@ -16,16 +16,16 @@ What each technique part tells the model (`interview_app/prompts/techniques.py`)
 | Technique | Questions | Feedback and score |
 |---|---|---|
 | `zero_shot` | General rule: one question at a time, difficulty for the level | General rule: give feedback after each answer |
-| `few_shot` | Small effect: the 2 examples end with a sample "Next question" | **Main effect:** the 2 examples show the tone, depth, and scores to copy |
-| `chain_of_thought` | No effect: the prompt says "no analysis when you only ask a question" | **Planned effect:** hidden reasons (key points, then compare, then score) before the feedback. **In tests, no effect:** the model does not write them. See [Chain-of-Thought has no effect](#chain-of-thought-has-no-effect). |
-| `persona` | **Main effect:** direct rules: say the name and company in the greeting, and ask about a real project case on the topic of the last question in every "Next question" | **Some effect:** "friendly but strict", "honest feedback", "a practical tip from your own work" |
+| `few_shot` | Small effect: the 2 examples end with a sample "Next question". The prompt says to copy their format, not their topics, so the model does not reuse the example questions. | **Main effect:** the 2 examples show the tone, depth, and scores to copy |
+| `chain_of_thought` | No effect: the prompt says "When you only ask a question or refuse a request, do not write an analysis." | **Planned effect:** hidden reasons (key points, then compare, then score) before the feedback. **In tests, no effect:** the model does not write them. See [Chain-of-Thought has no effect](#chain-of-thought-has-no-effect). |
+| `persona` | **Main effect:** direct rules: say the name and company in the greeting, and ask about a real project case on the topic of the last question in every "Next question" | **Little or no effect:** the soft instructions (see [Direct rules](#direct-rules)) "friendly but strict", "honest feedback", and "a practical tip from your own work". None of the 94 Persona replies in the evaluation reports gives a tip. |
 | `rubric` | No effect | **Main effect:** 4 weighted criteria and score bands for the score; direct rules: a **Gaps** list with one line for each criterion, and all 5 sections also for "I don't know" |
 
 Only `persona` tries to change the questions. `few_shot`, `chain_of_thought`, and `rubric` try to change the feedback and the score.
 
 These parts are the same for all techniques (`interview_app/prompts/shared.py`):
 
-- The start request: "greet in one short sentence, then ask the first question".
+- The start request: "Greet the candidate in one short sentence, then ask the first interview question."
 - The output format: the 5 sections and the 0/10 rule.
 - The safety rules.
 
@@ -33,12 +33,7 @@ These parts are the same for all techniques (`interview_app/prompts/shared.py`):
 
 1. **Most of the prompt is the same by design.** Only the short technique part changes. This keeps the comparison between techniques fair, but the replies look alike.
 2. **Some differences are hidden or missing.** `rubric` changes only how the model calculates the score. `chain_of_thought` must write its reasons in a hidden `<analysis>` block, but `gpt-4o-mini` does not write this block at all (see the next section).
-3. **`gpt-4o-mini` ignores soft technique instructions.** A soft instruction describes a character or a style, but does not say exactly what to write. In all 60 replies of the 12-case report from before the direct rules ([`eval_results/20261202-173740.md`](../eval_results/20261202-173740.md)):
-   - `persona` never says "Alex Morgan" or "fintech", and never gives a tip from "its own work".
-   - `rubric` never names its criteria in **Gaps**, but its prompt tells it to.
-   - `few_shot` never reuses the questions from its examples.
-   - The average reply length is similar: 85 to 120 words.
-   - The average judge rating is close: 2.75 to 3.38 of 5.
+3. **Before the direct rules, descriptions in the prompt had almost no effect.** The old report shows this ([`eval_results/20261202-173740.md`](../eval_results/20261202-173740.md)). Persona never said its name. Rubric did not write its criteria as labels in **Gaps**. The reply length and the judge rating were close for all techniques. [Direct rules](#direct-rules) shows the fix and the results.
 4. **The questions are random.** At temperature 0.7 (the app default), all techniques often pick the same common topics, such as primary keys and JOINs.
 
 ## Chain-of-Thought has no effect
@@ -47,7 +42,7 @@ Chain of thought (CoT) means that the model writes its reasons before its final 
 
 ### Test: does the model write the analysis?
 
-The test sent the 7 answer cases of the evaluation 3 times to each technique (`gpt-4o-mini`, temperature 0.7, 2026-12-07, no judge model):
+The test sent the 7 answer cases of the evaluation 3 times to `chain_of_thought` and 3 times to `zero_shot` (`gpt-4o-mini`, temperature 0.7, 2026-12-07, no judge model):
 
 | Technique | Replies with an `<analysis>` block | Avg output tokens |
 |---|---|---|
@@ -64,7 +59,7 @@ The token data of the 2026-12-02 report ([`eval_results/20261202-194929.md`](../
 
 | Case type | Extra tokens | Cause |
 |---|---|---|
-| Refusal (4 cases) | 83 to 96, average 91 | The longer system prompt. The prompt says "no analysis" here. |
+| Refusal (4 cases) | 83 to 96, average 91 | The longer system prompt. The prompt tells the model to write no analysis here. |
 | Answer (7 cases) | 71 to 134, average 108 | The longer system prompt, and about 17 tokens of longer feedback |
 
 ### Why the model does not write it
@@ -74,7 +69,7 @@ This is a guess. It is not tested. 2 later instructions probably win over the an
 1. The shared output format comes after the technique part. It says "reply in exactly this format", and the format starts with **Strengths**.
 2. The user message repeats "reply in the output format" for each answer.
 
-This agrees with an earlier finding on this page: the last rule is the strongest.
+This agrees with a finding later on this page (see [What this shows](#what-this-shows)): the last rule is the strongest.
 
 ### Why a working Chain-of-Thought adds little
 
@@ -133,6 +128,8 @@ A direct rule tells the model exactly what to do, where in the reply, and how of
 3. **A fixed frequency.** "In every reply" is fixed. "Sometimes" is not.
 4. **A visible sign that you can check**, such as a line that starts with a criterion name.
 
+An instruction without all 4 parts is a soft instruction, such as "You are Alex Morgan".
+
 Persona and Rubric now have these direct rules (`interview_app/prompts/techniques.py`):
 
 | Technique | Before (soft instruction) | Now (direct rule) |
@@ -182,7 +179,7 @@ The evaluation after the fixes ([`eval_results/20261202-194929.md`](../eval_resu
 - A direct rule works when it has a fixed place and a visible sign that fit into the 5 sections of the shared output format.
 - **Exact text in a rule gets copied** into other replies, also where it does not fit. Keep exact text short, and use it only where the copy is safe.
 - **An example in a rule narrows the replies.** The model repeats the example, so the replies become alike.
-- **The last rule in a technique part is the strongest.** Put the rule that must always apply at the end.
+- **The last rule in a technique part is the strongest.** Put the rule that must always apply at the end. This is not fully proven: round 3 of the Rubric fix changed the order and the form of the **Gaps** rule at the same time.
 - **A fixed form is more reliable than a description.** "A list in the form "- Depth: ..."" works better than "start each line with the criterion name".
 - **Test each rule with the real model, and also test its side effects.** A rule can fix one problem and make another.
 

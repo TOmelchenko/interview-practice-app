@@ -127,7 +127,7 @@ def test_missing_key_raises_without_request(monkeypatch):
     [
         (openai.AuthenticationError("bad key " + KEY, response=response(401), body=None), "not valid"),
         (openai.RateLimitError("slow down", response=response(429), body=None), "rate limit"),
-        (openai.APITimeoutError(request=REQUEST), "did not answer"),
+        (openai.APITimeoutError(request=REQUEST), "2 attempts of 60 seconds"),
         (openai.APIConnectionError(request=REQUEST), "Cannot connect"),
         (openai.NotFoundError("model x not found, key " + KEY, response=response(404), body=None), "HTTP 404"),
         (openai.APIError("strange " + KEY, REQUEST, body=None), "request failed"),
@@ -183,7 +183,7 @@ def test_transcript_missing_key_raises_without_request(monkeypatch):
         (openai.AuthenticationError("bad key " + KEY, response=response(401), body=None), "not valid"),
         (openai.NotFoundError("no allowed endpoints, key " + KEY, response=response(404), body=None), "HTTP 404"),
         (openai.RateLimitError("no credits", response=response(429), body=None), "rate limit"),
-        (openai.APITimeoutError(request=REQUEST), "did not answer"),
+        (openai.APITimeoutError(request=REQUEST), "2 attempts of 60 seconds"),
         (openai.APIConnectionError(request=REQUEST), "Cannot connect"),
     ],
 )
