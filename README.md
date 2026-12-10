@@ -74,7 +74,7 @@ Settings in `interview_app/config.py` (the app does not show them):
 The app shows the price of each OpenRouter request in US dollars:
 
 - Below each interviewer answer, a small gray line shows the price of the answer and its token counts, for example `Price: $0.000270 · 1,000 input + 200 output tokens`. When `OUTPUT_CHECK_MODE = "full"`, the line also shows the price of the guard model check.
-- The sidebar shows the price of the current interview: the total, and one line each for answers, output checks, and dictation. "New interview" and a change of the role, technologies, or level set the total to zero.
+- The sidebar shows the price of the current interview: the total, and one line for each kind of request that occurred (answers, output checks, or dictation). "New interview" and a change of the role, technologies, or level set the total to zero.
 
 How the app calculates the price:
 
@@ -160,7 +160,7 @@ The app protects the conversation with 3 layers:
 | `"leak_only"` (current setting, saves tokens) | yes | no | yes | none |
 | `"off"` | no | no | no | none (for debugging only) |
 
-- The leak check blocks an answer that repeats a sentence of 8 or more words from the system prompt.
+- The leak check blocks an answer that repeats a sentence of 8 or more words from the system prompt. It does not use the Few-shot examples for this check. The examples are not secret, and a correct answer can repeat their technical sentences.
 - The role check asks a separate guard model if the answer stays in the role of a data interviewer (no jokes, songs, role-play, or off-topic help). The guard model sees only the answer, never the user message. If the guard model fails, the app shows the answer.
 
 ### Run the tests

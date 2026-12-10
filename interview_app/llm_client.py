@@ -45,7 +45,7 @@ def _make_client(api_key: str) -> OpenAI:
         api_key=api_key,
         base_url=config.OPENROUTER_BASE_URL,
         timeout=config.TIMEOUT_SECONDS,
-        max_retries=1,
+        max_retries=1,  # 2 attempts in total; the timeout message says so
         default_headers={"HTTP-Referer": config.APP_URL, "X-Title": config.APP_NAME},
     )
 
@@ -65,7 +65,9 @@ def _openrouter_errors(api_key: str) -> Iterator[None]:
     except openai.RateLimitError:
         raise LLMError("OpenRouter rate limit reached or no credits left. Wait a moment and try again.") from None
     except openai.APITimeoutError:
-        raise LLMError(f"OpenRouter did not answer in {config.TIMEOUT_SECONDS} seconds. Please try again.") from None
+        raise LLMError(
+            f"OpenRouter did not answer in time (2 attempts of {config.TIMEOUT_SECONDS} seconds each). Please try again."
+        ) from None
     except openai.APIConnectionError:
         raise LLMError("Cannot connect to OpenRouter. Check your internet connection and try again.") from None
     except openai.APIStatusError as error:

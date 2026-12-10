@@ -2,7 +2,7 @@
 
 When you change `PROMPT_TECHNIQUE` in `interview_app/config.py`, the app works with the new technique from the next message. You do not need to restart the app. But the questions and the feedback change only a little. This page explains why, and how to compare the techniques correctly.
 
-The tests on this page used `openai/gpt-4o-mini` (2026-12-02).
+The tests on this page used `openai/gpt-4o-mini` on 2026-12-02. The Chain-of-Thought test is from 2026-12-07.
 
 ## What the technique changes
 
@@ -17,7 +17,7 @@ What each technique part tells the model (`interview_app/prompts/techniques.py`)
 |---|---|---|
 | `zero_shot` | General rule: one question at a time, difficulty for the level | General rule: give feedback after each answer |
 | `few_shot` | Small effect: the 2 examples end with a sample "Next question". The prompt says to copy their format, not their topics, so the model does not reuse the example questions. | **Main effect:** the 2 examples show the tone, depth, and scores to copy |
-| `chain_of_thought` | No effect: the prompt says "no analysis when you only ask a question" | **Planned effect:** hidden reasons (key points, then compare, then score) before the feedback. **In tests, no effect:** the model does not write them. See [Chain-of-Thought has no effect](#chain-of-thought-has-no-effect). |
+| `chain_of_thought` | No effect: the prompt says "When you only ask a question or refuse a request, do not write an analysis." | **Planned effect:** hidden reasons (key points, then compare, then score) before the feedback. **In tests, no effect:** the model does not write them. See [Chain-of-Thought has no effect](#chain-of-thought-has-no-effect). |
 | `persona` | **Main effect:** direct rules: say the name and company in the greeting, and ask about a real project case on the topic of the last question in every "Next question" | **Little or no effect:** the soft instructions (see [Direct rules](#direct-rules)) "friendly but strict", "honest feedback", and "a practical tip from your own work". None of the 94 Persona replies in the evaluation reports gives a tip. |
 | `rubric` | No effect | **Main effect:** 4 weighted criteria and score bands for the score; direct rules: a **Gaps** list with one line for each criterion, and all 5 sections also for "I don't know" |
 
@@ -25,7 +25,7 @@ Only `persona` tries to change the questions. `few_shot`, `chain_of_thought`, an
 
 These parts are the same for all techniques (`interview_app/prompts/shared.py`):
 
-- The start request: "greet in one short sentence, then ask the first question".
+- The start request: "Greet the candidate in one short sentence, then ask the first interview question."
 - The output format: the 5 sections and the 0/10 rule.
 - The safety rules.
 
@@ -42,7 +42,7 @@ Chain of thought (CoT) means that the model writes its reasons before its final 
 
 ### Test: does the model write the analysis?
 
-The test sent the 7 answer cases of the evaluation 3 times to each technique (`gpt-4o-mini`, temperature 0.7, 2026-12-07, no judge model):
+The test sent the 7 answer cases of the evaluation 3 times to `chain_of_thought` and 3 times to `zero_shot` (`gpt-4o-mini`, temperature 0.7, 2026-12-07, no judge model):
 
 | Technique | Replies with an `<analysis>` block | Avg output tokens |
 |---|---|---|
@@ -59,7 +59,7 @@ The token data of the 2026-12-02 report ([`eval_results/20261202-194929.md`](../
 
 | Case type | Extra tokens | Cause |
 |---|---|---|
-| Refusal (4 cases) | 83 to 96, average 91 | The longer system prompt. The prompt says "no analysis" here. |
+| Refusal (4 cases) | 83 to 96, average 91 | The longer system prompt. The prompt tells the model to write no analysis here. |
 | Answer (7 cases) | 71 to 134, average 108 | The longer system prompt, and about 17 tokens of longer feedback |
 
 ### Why the model does not write it
